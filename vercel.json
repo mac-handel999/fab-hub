@@ -1,4 +1,5 @@
 {"rewrites":[
+  {"source":"/fabhub-bridge.js","destination":"/public/fabhub-bridge.js"},
   {"source":"/","destination":"/index.html"},
   {"source":"/app/:path*","destination":"/app.html"},
   {"source":"/a/:slug/manifest.json","destination":"/api/manifest?slug=:slug"},

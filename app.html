@@ -21,7 +21,7 @@
 })();
 </script>
 </head>
-<body>
+<body class="app-shell">
 <!-- Home Screen -->
 <div id="home" class="home-screen">
   <!-- Pull-down search area -->
@@ -54,6 +54,7 @@
 
 <!-- Floating dock -->
   <nav id="dock" class="dock" role="navigation" aria-label="Main navigation">
+    <div class="dock-inner">
     <div class="dock-brand" aria-hidden="true">
       <img src="/logos/logo-c-hub.svg" alt="" width="28" height="28" style="display:block">
       <span>Fab Hub</span>
@@ -77,43 +78,43 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 21.9a1.65 1.65 0 0 0-1.82.33l-.06-.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 4.1 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2-2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       <span>Settings</span>
     </button>
+    </div>
   </nav>
 </div>
 
 <!-- App Library -->
-<div id="appLibrary" class="app-library" hidden>
-  <header class="library-header">
-    <h1>App Library</h1>
-    <div class="library-header-actions">
-      <button id="libraryTrashBtn" class="icon-btn" aria-label="Trash" title="Trash">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-      </button>
-      <button class="library-close" aria-label="Close App Library">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
+<div id="appLibrary" class="screen app-library" hidden>
+  <header class="screen-header">
+    <button class="screen-back" id="libraryBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <h1>Library</h1>
+    <div class="segmented" id="librarySeg" role="tablist" aria-label="Library view">
+      <button type="button" data-seg="active" class="active" role="tab" aria-selected="true">Active</button>
+      <button type="button" data-seg="trash" role="tab" aria-selected="false">Trash</button>
     </div>
   </header>
-  <div class="library-search">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-    <input type="search" id="librarySearch" placeholder="Search apps" autocomplete="off">
-  </div>
-  <div id="libraryContent" class="library-content"></div>
-  <!-- Trash section (hidden by default) -->
-  <div id="trashSection" class="library-trash-section" hidden>
-    <div class="trash-header">
-      <h2>Trash</h2>
-      <button id="purgeAll" class="danger" hidden>Empty Trash</button>
+  <div class="library-body">
+    <div id="libraryActive" class="library-pane">
+      <div id="libraryList" class="az-list"></div>
+      <div id="azIndex" class="az-index" aria-hidden="true"></div>
     </div>
-    <p id="trashEmpty" class="empty" hidden>Trash is empty</p>
-    <div id="trashGrid" class="trash-grid" role="list"></div>
+    <div id="libraryTrash" class="library-pane" hidden>
+      <div class="trash-toolbar"><button type="button" id="emptyTrash" class="danger" hidden>Empty Trash</button></div>
+      <p id="trashEmpty" class="empty" hidden>Trash is empty</p>
+      <div id="trashList" class="az-list"></div>
+    </div>
+  </div>
+  <div class="library-searchbar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="search" id="librarySearch" placeholder="Search apps" autocomplete="off" aria-label="Search apps">
+    <div id="librarySearchResults" class="library-search-results" hidden></div>
   </div>
 </div>
 
 <!-- Viewer (fullscreen) -->
 <div id="viewer" class="viewer" hidden>
-  <!-- Floating handle - draggable pill on edge -->
-  <div id="viewerHandle" class="viewer-handle pos-right collapsed" role="button" tabindex="0" aria-label="Viewer controls" aria-expanded="false">
-    <div class="handle-bar"></div>
+  <!-- Floating action button - draggable, expands controls -->
+  <div id="viewerHandle" class="viewer-handle pos-right collapsed" role="button" tabindex="0" aria-label="Open Fab Hub controls" aria-expanded="false">
+    <svg class="fab-logo" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="fabg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#06b6d4"/><stop offset="1" stop-color="#6366f1"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#fabg)"/><g stroke="#fff" stroke-opacity=".6" stroke-width="14" stroke-linecap="round"><line x1="256" y1="256" x2="120" y2="120"/><line x1="256" y1="256" x2="392" y2="120"/><line x1="256" y1="256" x2="120" y2="392"/><line x1="256" y1="256" x2="392" y2="392"/></g><g fill="#fff" fill-opacity=".9"><circle cx="120" cy="120" r="40"/><circle cx="392" cy="120" r="40"/><circle cx="120" cy="392" r="40"/><circle cx="392" cy="392" r="40"/></g><circle cx="256" cy="256" r="84" fill="#fff"/><text x="256" y="294" font-size="116" font-family="Arial,sans-serif" font-weight="800" fill="#4f46e5" text-anchor="middle">F</text></svg>
   </div>
   <!-- Expanded toolbar -->
   <div id="viewerToolbar" class="viewer-toolbar right" role="toolbar" aria-label="Viewer navigation" hidden>
@@ -175,152 +176,79 @@
   <div id="tabSwitcherGrid" class="tab-switcher-grid"></div>
 </div>
 
-<!-- Add App Dialog -->
-<dialog id="addDialog" class="add-dialog">
-  <form method="dialog">
-    <header class="dialog-header">
-      <h3 id="addDialogTitle">Add App</h3>
-      <button value="cancel" aria-label="Cancel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+<!-- Add App Screen -->
+<div id="addScreen" class="screen add-screen" hidden>
+  <form method="dialog" class="screen-form">
+    <header class="screen-header">
+      <button type="button" class="screen-back" id="addClose" aria-label="Close Add App"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      <h1>Add App</h1>
+      <span class="screen-header-spacer"></span>
     </header>
-    <div class="dialog-body">
-      <!-- Step 1: Enter URL -->
-      <div id="addStep1" class="add-step">
-        <label>Enter URL
-          <input type="url" id="addUrl" placeholder="https://example.com" required autocomplete="url">
-        </label>
-        <div class="add-hint">We'll fetch the icon, name, and brand color automatically.</div>
-        <button type="button" id="addFetch" class="primary">Fetch & Preview</button>
-      </div>
-      <!-- Step 2: Preview & Edit -->
-      <div id="addStep2" class="add-step" hidden>
-        <div class="add-preview">
-          <div class="preview-tile" id="previewTile"></div>
-          <div class="preview-info">
-            <label>Name
-              <input type="text" id="addName" required>
-            </label>
-            <label>Icon URL
-              <input type="url" id="addIconUrl" placeholder="https://...">
-            </label>
-            <label>Upload icon
-              <input type="file" id="addIconFile" accept="image/*">
-            </label>
-            <label>Brand color
-              <input type="color" id="addColor">
-            </label>
-          </div>
-        </div>
-        <div class="add-actions">
-          <button type="button" id="addBack" class="secondary">Back</button>
-          <button type="submit" id="addSave" class="primary">Add App</button>
+    <div class="add-body">
+      <div class="add-preview-row">
+        <div class="preview-tile" id="addPreviewTile"></div>
+        <div class="add-icon-actions">
+          <button type="button" id="addUploadBtn" class="secondary">Upload custom icon</button>
+          <input type="file" id="addIconFile" accept="image/*" hidden>
+          <input type="url" id="addIconUrl" class="text-input" placeholder="Paste icon URL" aria-label="Icon URL">
+          <button type="button" id="addResetIcon" class="link">Reset to detected icon</button>
         </div>
       </div>
+      <label class="field">URL
+        <input type="url" id="addUrl" placeholder="https://example.com" autocomplete="url">
+        <small id="addUrlErr" class="err" hidden></small>
+      </label>
+      <label class="field">App Name
+        <input type="text" id="addName" placeholder="Auto-detected from the site">
+      </label>
+      <div class="toggle-row">
+        <div class="setting-label"><span>Save current page location</span><small>Remember the exact page and scroll position when reopening this web app.</small></div>
+        <label class="toggle"><input type="checkbox" id="addSaveLoc"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div class="setting-label"><span>Enable offline mode</span><small>Open a dedicated URL when the internet is unavailable.</small></div>
+        <label class="toggle"><input type="checkbox" id="addOffline"><span class="toggle-slider"></span></label>
+      </div>
+      <label class="field" id="addOfflineWrap" hidden>Offline URL
+        <input type="url" id="addOfflineUrl" placeholder="https://example.com/offline">
+      </label>
+      <p class="hint">A third-party page can't reveal its own URL or scroll. "Save location" works for sites that include the optional Fab Hub bridge script; others reopen at the start URL.</p>
+      <button type="button" id="addSave" class="primary" disabled>Save</button>
     </div>
   </form>
-</dialog>
+</div>
 
-<!-- Settings Sheet -->
-<dialog id="settingsDialog" class="settings-dialog">
-  <form method="dialog">
-    <header class="dialog-header">
-      <h3>Settings</h3>
-      <button value="cancel" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-    </header>
-    <div class="dialog-body settings-body">
-      <section class="settings-section">
-        <h4>Appearance</h4>
-        <div class="setting-row">
-          <div class="setting-label">
-            <span>Theme</span>
-            <small>Choose light, dark, or follow system</small>
-          </div>
-          <div class="theme-options" id="themeOptions">
-            <button type="button" class="theme-option" data-theme="system" aria-pressed="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-              <span>System</span>
-            </button>
-            <button type="button" class="theme-option" data-theme="light" aria-pressed="false">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-              <span>Light</span>
-            </button>
-            <button type="button" class="theme-option" data-theme="dark" aria-pressed="false">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-              <span>Dark</span>
-            </button>
-          </div>
-        </div>
-      </section>
-      <section class="settings-section">
-        <h4>Search</h4>
-        <div class="setting-row">
-          <div class="setting-label">
-            <span>Search engine</span>
-            <small>Used for web search results</small>
-          </div>
-          <select id="searchEngine" class="setting-select">
-            <option value="brave">Brave Search (requires API key)</option>
-            <option value="duckduckgo">DuckDuckGo HTML</option>
-            <option value="google">Google Custom Search</option>
-          </select>
-        </div>
-      </section>
-      <section class="settings-section">
-        <h4>Data</h4>
-        <div class="setting-row">
-          <div class="setting-label">
-            <span>Export data</span>
-            <small>Download all apps, settings, and history as JSON</small>
-          </div>
-          <button type="button" id="exportData" class="secondary">Export JSON</button>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label">
-            <span>Import data</span>
-            <small>Restore from a previously exported JSON file</small>
-          </div>
-          <label class="file-input">
-            <input type="file" id="importData" accept=".json" hidden>
-            <button type="button" class="secondary">Choose file</button>
-          </label>
-        </div>
-        <div class="setting-row danger">
-          <div class="setting-label">
-            <span>Clear all data</span>
-            <small>Removes all apps, history, and settings. Cannot be undone.</small>
-          </div>
-          <button type="button" id="clearData" class="danger">Clear all</button>
-        </div>
-      </section>
-      <section class="settings-section">
-        <h4>About</h4>
-        <div class="setting-row">
-          <div class="setting-label">
-            <span>Version</span>
-            <small id="appVersion">1.0.0</small>
-          </div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label">
-            <span>Source code</span>
-            <small><a href="https://github.com/fabian-codes/fab-hub" target="_blank" rel="noopener">GitHub</a></small>
-          </div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label">
-            <span>Privacy</span>
-            <small><a href="/privacy.html">Privacy Policy</a></small>
-          </div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label">
-            <span>Terms</span>
-            <small><a href="/terms.html">Terms of Service</a></small>
-          </div>
-        </div>
-      </section>
-    </div>
-  </form>
-</dialog>
+<!-- Settings Screen -->
+<div id="settingsScreen" class="screen settings-screen" hidden>
+  <header class="screen-header">
+    <button class="screen-back" id="settingsBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <h1>Settings</h1>
+    <span class="screen-header-spacer"></span>
+  </header>
+  <div class="settings-body">
+    <section class="settings-section">
+      <h4>Appearance</h4>
+      <div class="segmented theme-seg" id="themeSeg" role="tablist" aria-label="Theme">
+        <button type="button" data-theme="system" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg><span>System</span></button>
+        <button type="button" data-theme="light" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg><span>Light</span></button>
+        <button type="button" data-theme="dark" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span>Dark</span></button>
+      </div>
+      <div class="chip" id="themeChip">System active</div>
+    </section>
+    <section class="settings-section">
+      <h4>Data</h4>
+      <div class="setting-row"><div class="setting-label"><span>Clear Fab Hub cache</span><small>Clears Cache Storage and the icon cache only. Other sites' logins can't be cleared from here.</small></div><button type="button" id="clearCacheBtn" class="secondary">Clear cache</button></div>
+      <div class="setting-row"><div class="setting-label"><span>Export apps</span><small>Download your apps, trash and settings as JSON.</small></div><button type="button" id="exportBtn" class="secondary">Export JSON</button></div>
+      <div class="setting-row"><div class="setting-label"><span>Import apps</span><small>Merge from a previously exported JSON file (no duplicates).</small></div><label class="secondary file-label">Choose file<input type="file" id="importInput" accept=".json" hidden></label></div>
+      <div class="setting-row danger"><div class="setting-label"><span>Reset all data</span><small>Removes all apps, history and settings. Cannot be undone.</small></div><button type="button" id="resetAllBtn" class="danger">Reset all</button></div>
+    </section>
+    <section class="settings-section">
+      <h4>About</h4>
+      <div class="setting-row"><div class="setting-label"><span>Fab Hub v1</span><small>One home for every web app.</small></div></div>
+      <div class="about-links"><a href="/">Landing page</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></div>
+    </section>
+  </div>
+</div>
 
 <!-- Edit App Dialog -->
 <dialog id="editDialog" class="edit-dialog">
@@ -345,6 +273,17 @@
       </label>
       <label>Brand color
         <input type="color" id="editColor">
+      </label>
+      <div class="toggle-row">
+        <div class="setting-label"><span>Save current page location</span><small>Works for sites that include the Fab Hub bridge.</small></div>
+        <label class="toggle"><input type="checkbox" id="editSaveLoc"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div class="setting-label"><span>Enable offline mode</span><small>Open a dedicated URL when offline.</small></div>
+        <label class="toggle"><input type="checkbox" id="editOffline"><span class="toggle-slider"></span></label>
+      </div>
+      <label class="field" id="editOfflineWrap" hidden>Offline URL
+        <input type="url" id="editOfflineUrl" placeholder="https://example.com/offline">
       </label>
       <div class="edit-actions">
         <button type="button" id="editReset" class="secondary">Reset icon</button>

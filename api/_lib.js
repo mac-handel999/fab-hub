@@ -8,9 +8,14 @@ async function get(url,opt={}){const c=new AbortController(),t=setTimeout(()=>c.
 try{return await fetch(url,{redirect:'follow',signal:c.signal,headers:{'user-agent':'FabHubBot/1.0'},...opt})}finally{clearTimeout(t)}}
 const hex=c=>{c=(c||'').trim();if(/^#[0-9a-f]{3}$/i.test(c))c='#'+[...c.slice(1)].map(x=>x+x).join('');return /^#[0-9a-f]{6}$/i.test(c)?c:null};
 const gen=(n,c)=>`/api/icon?n=${encodeURIComponent(n)}&c=${encodeURIComponent(c)}`;
+function safeIcon(icon,name,color){
+  if(typeof icon==='string'&&/^data:/i.test(icon))return icon;
+  if(typeof icon==='string'&&/^\/(?!\/)/.test(icon))return icon;
+  return gen(name,color);
+}
 function resolveApp(q){const a=catalog.find(x=>x.id===q.slug);
-if(a)return{...a,color:hex(a.color)||'#0f172a',icon:a.icon||gen(a.name,hex(a.color)||'#0f172a')};
+if(a)return{...a,color:hex(a.color)||'#0f172a',icon:safeIcon(a.icon,a.name,hex(a.color)||'#0f172a')};
 const url=safeUrl(q.u||'');if(!url)return null;
 const name=(q.n||new URL(url).hostname.replace(/^www\./,'')).slice(0,40),color=hex(q.c)||'#0f172a';
-return{name,url,color,icon:q.i||gen(name,color)}}
+return{name,url,color,icon:safeIcon(q.i,name,color)}}
 module.exports={catalog,esc,safeUrl,get,hex,resolveApp};

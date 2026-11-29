@@ -16,5 +16,6 @@ if(mf){try{const mu=abs(attr(mf,'href')),m=await(await get(mu)).json();
 name=m.short_name||m.name||name;color=m.theme_color||color;
 const ic=(m.icons||[]).sort((a,b)=>(parseInt(b.sizes)||0)-(parseInt(a.sizes)||0))[0];if(ic)icon=abs(ic.src,mu)}catch{}}
 res.setHeader('Cache-Control','s-maxage=3600');
-res.json({name:(name||new URL(base).hostname).trim().slice(0,40),url:base,color:hex(color)||'#0f172a',icon:icon||abs('/favicon.ico')})
+const host=new URL(base).hostname.replace(/^www\./,'');
+res.json({name:(name||new URL(base).hostname).trim().slice(0,40),url:base,color:hex(color)||'#0f172a',icon:'/api/icon?domain='+encodeURIComponent(host)})
 }catch{res.status(502).json({error:'fetch failed'})}};
