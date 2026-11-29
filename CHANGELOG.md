@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Catalog — popular apps with brand glyphs
+- Added 16 well-known apps (Instagram, YouTube, WhatsApp, X, Facebook, TikTok, Spotify, Netflix, Gmail, Google Maps, LinkedIn, Telegram, Discord, Reddit, GitHub, Notion) to `catalog.json`, each with `url`, `color`, `bg` and an inline `glyph` (Simple Icons-style marks, CC0).
+- The app now renders catalog entries that carry a `glyph` as a brand-colored inline-SVG tile (`createIconEl`/`iconHtml` + `.app-glyph` CSS) — the same look as the landing mockups — in Library search results.
+- The landing page (`index.html`) now sources the phone mockups from `catalog.json` (merged over the built-in fallback list), so both surfaces share one data source.
+
 ## Phase 4 — Add / Library / Settings screens (WebNest-style flow, own look)
 - **Add App screen** (`#/add`, full-screen sheet on phones / centered on desktop): close X + "Add App" header; upload custom icon (resized 192px, data URL) with live preview, paste icon URL, reset to detected; URL field with normalization (adds `https://`, strips tracking params), inline validation, private/localhost blocked via a client `isLocalBlocked` + server `safeUrl`, debounced auto-fetch of icon + cleaned name via `/api/meta`; App Name (auto-filled, cleaned of " | Home"/" - Official Site"); "Save current page location" toggle; "Enable offline mode" toggle + Offline URL field; Save disabled until URL valid; success toast + highlighted tile.
 - **App Library screen** (`#/search`): back button + segmented Active | Trash (Trash has Restore / Delete forever / Empty, auto-purge after 30 days); alphabetical list grouped by letter with sticky letter headers; rows = icon + name + domain + chevron (chevron/long-press opens per-app settings); right-edge A-Z index (tap or drag to jump, `#` for non-letters, hidden ≤560px); bottom floating rounded search that filters my apps first, then catalog, then web (falls back to catalog when `/api/search` is unavailable).

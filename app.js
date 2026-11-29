@@ -63,6 +63,13 @@ function resolveIcon(a){
   return gen(a);
 }
 function createIconEl(a){
+  if(a&&a.glyph){
+    const s=document.createElement('span');
+    s.className='app-glyph';
+    s.style.background=a.bg||a.color||'#0f172a';
+    s.innerHTML=a.glyph;
+    return s;
+  }
   const i=document.createElement('img');
   const tile=gen(a);
   i.src=tile;
@@ -180,7 +187,7 @@ function tile(a,m,inTrash){
     const del=document.createElement('button');
     del.className='delete-btn';
     del.innerHTML='×';
-    del.onclick=e=>{e.stopPropagation();e.preventDefault();moveToTrash(a.url)};
+    del.onclick=e=>{e.stopPropagation();e.preventDefault();if(mine.some(m=>m.url===a.url))moveToTrash(a.url);else hideCatalog(a.url)};
     d.append(del);
   }
   if(inTrash){
@@ -329,10 +336,30 @@ function edit(on){
   if(!editing)suppress=false;
 }
 
+let catalog=[],hiddenCatalog=[];
+try{hiddenCatalog=JSON.parse(localStorage.getItem('fabhub-hidden-catalog')||'[]')}catch{}
+function loadCatalog(){
+  fetch('/catalog.json').then(r=>r.json()).then(list=>{
+    catalog=Array.isArray(list)?list:[];
+    renderPages();
+  }).catch(()=>{});
+}
+function homeApps(){
+  const seen=new Set(),out=[];
+  mine.forEach(a=>{if(a&&a.url&&!seen.has(a.url)){seen.add(a.url);out.push(a)}});
+  catalog.forEach(c=>{if(c&&c.url&&!seen.has(c.url)&&hiddenCatalog.indexOf(c.url)<0){seen.add(c.url);out.push(c)}});
+  return out;
+}
+function hideCatalog(url){
+  if(hiddenCatalog.indexOf(url)<0)hiddenCatalog.push(url);
+  try{localStorage.setItem('fabhub-hidden-catalog',JSON.stringify(hiddenCatalog))}catch{}
+  renderPages();toast('Removed');
+}
 function renderPages(){
   const pagesEl=$('#pages');
   const perPage=iconsPerPage();
-  const pageCount=Math.max(1,Math.ceil(mine.length/perPage));
+  const apps=homeApps();
+  const pageCount=Math.max(1,Math.ceil(apps.length/perPage));
   if(currentPage>=pageCount)currentPage=pageCount-1;
   let pageEls=[...pagesEl.children];
   if(pageEls.length!==pageCount){
@@ -350,7 +377,7 @@ function renderPages(){
     page.hidden=p!==currentPage;
     page.setAttribute('aria-label',`Page ${p+1} of ${pageCount}`);
     const start=p*perPage;
-    fill(page,mine.slice(start,start+perPage),true);
+    fill(page,apps.slice(start,start+perPage),true);
   });
   renderPageDots(pageCount);
   updateDockCurrent();
@@ -367,7 +394,7 @@ function renderPageDots(count){
 }
 function goToPage(idx){
   const perPage=iconsPerPage();
-  const pageCount=Math.max(1,Math.ceil(mine.length/perPage));
+  const pageCount=Math.max(1,Math.ceil(homeApps().length/perPage));
   if(idx<0||idx>=pageCount)return;
   currentPage=idx;
   $$('.page').forEach((p,i)=>p.hidden=i!==currentPage);
@@ -644,6 +671,9 @@ function tileHtml(a){
   return `<div class="app-tile" data-url="${a.url}" tabindex="0">${iconHtml(a)}<span>${esc(a.name)}</span></div>`;
 }
 function iconHtml(a){
+  if(a&&a.glyph){
+    return `<span class="app-glyph" style="background:${esc(a.bg||a.color||'#0f172a')}">${a.glyph}</span>`;
+  }
   const src=resolveIcon(a);
   return `<img src="${esc(src)}" alt="" width="60" height="60" loading="lazy" onerror="this.onerror=null;this.src='${esc(gen(a))}';this.classList.add('fallback')">`;
 }
@@ -1529,6 +1559,7 @@ initTheme();
 
 /* ---- Init ---- */
 renderPages();
+loadCatalog();
 renderPinned();
 renderRecents();
 restoreSession();
