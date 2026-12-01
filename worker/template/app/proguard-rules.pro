@@ -1,0 +1,1 @@
+# Keep default. No minification in the fixed template.

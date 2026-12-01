@@ -1,0 +1,14 @@
+{
+  "name": "fabhub-apk-worker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fab Hub Android build worker: compiles, signs and verifies real APKs from a fixed Kotlin WebView template.",
+  "engines": { "node": ">=18" },
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "adm-zip": "0.5.12"
+  }
+}

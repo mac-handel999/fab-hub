@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">__APP_NAME__</string>
+
+    <string name="first_run_title">Welcome</string>
+    <string name="first_run_notice">This app loads <b>%1$s</b> in a private WebView.\n\n• The site\'s domain is shown here and in the About menu.\n• Tap the menu (⋮) for About, Report, or to see the domain.\n• If this app mimics a brand you trust, use Report to flag it.</string>
+
+    <string name="blocked_title">Domain Blocked</string>
+    <string name="blocked_message">This domain has been reported and blocked. The app will now close.</string>
+
+    <string name="safe_browsing_title">Security Warning</string>
+    <string name="safe_browsing_message">Google Safe Browsing flags <b>%1$s</b> as potentially harmful.\n\nProceed only if you trust this site.</string>
+    <string name="continue_anyway">Continue anyway</string>
+    <string name="leave_app">Leave app</string>
+
+    <string name="about_title">About this app</string>
+    <string name="about_message"><b>Domain:</b> %1$s<br/><b>Version:</b> %2$s<br/><b>Package:</b> %3$s<br/><br/>Built with Fab Hub. Only wrap sites you own or have permission to wrap.</string>
+
+    <string name="menu_domain">Domain: %1$s</string>
+    <string name="menu_about">About</string>
+    <string name="menu_report">Report this app</string>
+
+    <string name="report_title">Report %1$s?</string>
+    <string name="report_message">This will flag the domain for review. If confirmed, the domain will be blocked for all users and this app\'s download link will be disabled.</string>
+    <string name="report_confirm">Report</string>
+</resources>

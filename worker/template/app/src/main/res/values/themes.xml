@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.FabHub" parent="Theme.AppCompat.__THEME__NoActionBar">
+        <item name="android:statusBarColor">@color/status_bar</item>
+        <item name="android:navigationBarColor">@color/nav_bar</item>
+        <item name="android:windowBackground">@color/splash</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <color name="status_bar">__STATUS_COLOR__</color>
+    <color name="nav_bar">__NAV_COLOR__</color>
+    <color name="splash">__SPLASH_COLOR__</color>
+</resources>

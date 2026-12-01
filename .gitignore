@@ -1,1 +1,9 @@
 .vercel
+node_modules
+worker/node_modules
+worker/secrets
+worker/work
+worker/.env
+.env.local
+*.keystore
+*.jks
