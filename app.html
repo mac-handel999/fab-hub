@@ -49,6 +49,16 @@
     <div id="recentsGrid" class="recents-grid" role="list"></div>
   </div>
 
+  <!-- Tools -->
+  <div id="toolsSection" class="tools-section">
+    <h2 class="section-title">Tools</h2>
+    <button type="button" class="tool-card" id="homeApkCard">
+      <span class="tool-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.1 2.1-2.8-2.8z"/></svg></span>
+      <span class="tool-card-text"><strong>Web-to-APK Builder</strong><small>Turn a website or static files into an Android app</small></span>
+      <svg class="tool-card-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+  </div>
+
   <!-- Page dots indicator -->
   <div id="pageDots" class="page-dots" aria-hidden="true"></div>
 
@@ -73,6 +83,10 @@
     <button class="dock-item" data-dock="search" aria-label="Search" title="Search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
       <span>Search</span>
+    </button>
+    <button class="dock-item" data-dock="apk" aria-label="Tools" title="Tools">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.1 2.1-2.8-2.8z"/></svg>
+      <span>Tools</span>
     </button>
     <button class="dock-item" data-dock="settings" aria-label="Settings" title="Settings">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 21.9a1.65 1.65 0 0 0-1.82.33l-.06-.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 4.1 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2-2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -214,6 +228,7 @@
       </label>
       <p class="hint">A third-party page can't reveal its own URL or scroll. "Save location" works for sites that include the optional Fab Hub bridge script; others reopen at the start URL.</p>
       <button type="button" id="addSave" class="primary" disabled>Save</button>
+      <button type="button" id="addApk" class="secondary" style="width:100%;margin-top:10px">Make an Android app</button>
     </div>
   </form>
 </div>
@@ -241,6 +256,10 @@
       <div class="setting-row"><div class="setting-label"><span>Export apps</span><small>Download your apps, trash and settings as JSON.</small></div><button type="button" id="exportBtn" class="secondary">Export JSON</button></div>
       <div class="setting-row"><div class="setting-label"><span>Import apps</span><small>Merge from a previously exported JSON file (no duplicates).</small></div><label class="secondary file-label">Choose file<input type="file" id="importInput" accept=".json" hidden></label></div>
       <div class="setting-row danger"><div class="setting-label"><span>Reset all data</span><small>Removes all apps, history and settings. Cannot be undone.</small></div><button type="button" id="resetAllBtn" class="danger">Reset all</button></div>
+    </section>
+    <section class="settings-section">
+      <h4>Tools</h4>
+      <div class="setting-row"><div class="setting-label"><span>Web-to-APK Builder</span><small>Package a website or static files as an Android app.</small></div><button type="button" id="settingsApkBtn" class="secondary">Open</button></div>
     </section>
     <section class="settings-section">
       <h4>About</h4>
@@ -287,6 +306,7 @@
       </label>
       <div class="edit-actions">
         <button type="button" id="editReset" class="secondary">Reset icon</button>
+        <button type="button" id="editApk" class="secondary">Android app</button>
         <button type="button" id="editDelete" class="danger">Move to Trash</button>
         <button type="submit" id="editSave" class="primary">Save</button>
       </div>
@@ -349,6 +369,182 @@
     </div>
   </form>
 </dialog>
+
+<!-- Web-to-APK Builder Screen -->
+<div id="apkScreen" class="screen apk-screen" hidden>
+  <header class="screen-header">
+    <button type="button" class="screen-back" id="apkClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <h1>Web-to-APK Builder</h1>
+    <span class="screen-header-spacer"></span>
+  </header>
+  <div class="apk-builder">
+    <ol class="apk-steps" id="apkSteps" aria-label="Build steps">
+      <li data-step="1" class="active" aria-current="step"><span>1</span><em>Website</em></li>
+      <li data-step="2"><span>2</span><em>Android</em></li>
+      <li data-step="3"><span>3</span><em>WebView</em></li>
+      <li data-step="4"><span>4</span><em>Review</em></li>
+    </ol>
+    <div class="apk-body">
+      <!-- Step 1: source -->
+      <section class="apk-step" data-step="1" aria-label="Step 1: Choose source">
+        <div class="segmented" id="apkMethodSeg" role="tablist" aria-label="Conversion method">
+          <button type="button" data-method="url" class="active" role="tab" aria-selected="true">Website URL</button>
+          <button type="button" data-method="files" role="tab" aria-selected="false">Upload files</button>
+        </div>
+        <div id="apkUrlPane">
+          <label class="field">Website URL
+            <input type="url" id="apkUrl" placeholder="https://example.com" autocomplete="url">
+            <small id="apkUrlErr" class="err" hidden></small>
+          </label>
+          <div class="apk-preview-row">
+            <div class="preview-tile" id="apkPreviewTile"></div>
+            <div class="apk-meta" id="apkMeta">Enter a URL to fetch the title, icon and metadata.</div>
+          </div>
+          <p class="hint">The site is loaded inside the Android app. A public HTTPS URL is required; private and localhost addresses are blocked.</p>
+        </div>
+        <div id="apkFilesPane" hidden>
+          <label class="file-drop" id="apkDrop">
+            <input type="file" id="apkZip" accept=".zip,application/zip" hidden>
+            <span id="apkZipLabel">Choose a .zip of your website</span>
+            <small>Static sites only (HTML, CSS, JS, images, fonts). Max 20&nbsp;MB, 500 files.</small>
+          </label>
+          <div id="apkZipInfo" class="apk-zip-info" hidden></div>
+          <label class="field" id="apkEntryWrap" hidden>Entry HTML file
+            <input type="text" id="apkEntry" placeholder="index.html">
+          </label>
+          <p class="hint">Files are packaged into the app and served locally (WebViewAssetLoader). Only ordinary static sites are supported — not PHP/Node backends.</p>
+        </div>
+      </section>
+
+      <!-- Step 2: Android config -->
+      <section class="apk-step" data-step="2" aria-label="Step 2: Android configuration" hidden>
+        <div class="apk-preview-row">
+          <div class="preview-tile" id="apkPreviewTile2"></div>
+          <div class="add-icon-actions">
+            <button type="button" id="apkUploadIcon" class="secondary">Upload icon</button>
+            <input type="file" id="apkIconFile" accept="image/*" hidden>
+            <button type="button" id="apkResetIcon" class="link">Use site icon</button>
+          </div>
+        </div>
+        <label class="field">App name
+          <input type="text" id="apkName" placeholder="My website" maxlength="40">
+        </label>
+        <label class="field">Package ID
+          <input type="text" id="apkPackage" placeholder="com.example.app" autocomplete="off" spellcheck="false">
+          <small id="apkPackageErr" class="err" hidden></small>
+        </label>
+        <div class="field-row">
+          <label class="field">Version name
+            <input type="text" id="apkVersionName" value="1.0.0" maxlength="20">
+          </label>
+          <label class="field">Version code
+            <input type="number" id="apkVersionCode" value="1" min="1" step="1" inputmode="numeric">
+          </label>
+        </div>
+        <div class="field-row">
+          <label class="field">Theme
+            <select id="apkTheme">
+              <option value="system">Follow system</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
+          <label class="field">Orientation
+            <select id="apkOrientation">
+              <option value="default">Default</option>
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Landscape</option>
+            </select>
+          </label>
+        </div>
+        <div class="field-row">
+          <label class="field">Status bar color
+            <input type="color" id="apkStatusColor" value="#0f172a">
+          </label>
+          <label class="field">Navigation bar color
+            <input type="color" id="apkNavColor" value="#0f172a">
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div class="setting-label"><span>Splash screen</span><small>Show a themed splash while the app starts.</small></div>
+          <label class="toggle"><input type="checkbox" id="apkSplash"><span class="toggle-slider"></span></label>
+        </div>
+        <label class="field" id="apkSplashWrap" hidden>Splash background
+          <input type="color" id="apkSplashColor" value="#0b1020">
+        </label>
+      </section>
+
+      <!-- Step 3: WebView settings -->
+      <section class="apk-step" data-step="3" aria-label="Step 3: WebView settings" hidden>
+        <p class="hint">Secure defaults are preselected. Only enable what the site needs — permissions are requested at runtime, never granted silently.</p>
+        <div class="toggle-row">
+          <div class="setting-label"><span>Enable JavaScript</span><small>Required by most modern websites.</small></div>
+          <label class="toggle"><input type="checkbox" id="apkJs" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div class="setting-label"><span>DOM storage</span><small>Allow localStorage and sessionStorage.</small></div>
+          <label class="toggle"><input type="checkbox" id="apkDom" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div class="setting-label"><span>File uploads</span><small>Let the website open the device file picker.</small></div>
+          <label class="toggle"><input type="checkbox" id="apkUploads"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div class="setting-label"><span>Downloads</span><small>Allow the website to download files.</small></div>
+          <label class="toggle"><input type="checkbox" id="apkDownloads"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div class="setting-label"><span>Camera access</span><small>Requested only when the site asks.</small></div>
+          <label class="toggle"><input type="checkbox" id="apkCamera"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div class="setting-label"><span>Location access</span><small>Requested only when the site asks.</small></div>
+          <label class="toggle"><input type="checkbox" id="apkLocation"><span class="toggle-slider"></span></label>
+        </div>
+        <label class="field">External links
+          <select id="apkExternal">
+            <option value="browser">Open in the system browser</option>
+            <option value="customtab">Open in a Chrome custom tab</option>
+            <option value="webview">Keep inside the app</option>
+          </select>
+        </label>
+        <div class="toggle-row">
+          <div class="setting-label"><span>Offline fallback</span><small>Show a local page when the network is unavailable.</small></div>
+          <label class="toggle"><input type="checkbox" id="apkOffline"><span class="toggle-slider"></span></label>
+        </div>
+        <label class="field" id="apkOfflineWrap" hidden>Offline fallback URL
+          <input type="url" id="apkOfflineUrl" placeholder="https://example.com/offline">
+        </label>
+        <div class="toggle-row">
+          <div class="setting-label"><span>Android Back navigation</span><small>Back steps through the site history, then exits.</small></div>
+          <label class="toggle"><input type="checkbox" id="apkBackNav" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div class="setting-label"><span>Fullscreen display</span><small>Hide the system bars for an edge-to-edge view.</small></div>
+          <label class="toggle"><input type="checkbox" id="apkFullscreen" checked><span class="toggle-slider"></span></label>
+        </div>
+      </section>
+
+      <!-- Step 4: review -->
+      <section class="apk-step" data-step="4" aria-label="Step 4: Review" hidden>
+        <div class="apk-review" id="apkReview"></div>
+        <p class="hint">Review the configuration, then generate. The Android build worker compiles, signs and verifies a real <code>.apk</code>.</p>
+        <div class="apk-progress" id="apkProgress" hidden>
+          <div class="apk-progress-bar"><span id="apkProgressBar"></span></div>
+          <div class="apk-progress-meta"><span id="apkStage">Queued…</span><span id="apkPercent">0%</span></div>
+        </div>
+        <a id="apkDownload" class="primary apk-download" hidden download>Download APK</a>
+        <div class="apk-note" id="apkNote" hidden></div>
+      </section>
+    </div>
+    <footer class="apk-actions">
+      <button type="button" id="apkBack" class="secondary" hidden>Back</button>
+      <span id="apkStepHint" class="hint apk-step-hint"></span>
+      <button type="button" id="apkNext" class="primary">Continue</button>
+      <button type="button" id="apkGenerate" class="primary" hidden>Generate APK</button>
+    </footer>
+  </div>
+</div>
 
 <!-- Toast Container -->
 <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>

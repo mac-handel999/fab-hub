@@ -197,17 +197,7 @@
       "tools"
     ]
   },
-  {
-    "id": "bio-calc",
-    "name": "Bio Calc",
-    "url": "https://bio-calcfuto.vercel.app",
-    "color": "#65a30d",
-    "desc": "Bio calculator for FUTO students",
-    "tags": [
-      "school",
-      "tools"
-    ]
-  },
+ 
   {
     "id": "layla-portfolio",
     "name": "Layla Portfolio",
@@ -217,133 +207,9 @@
     "tags": [
       "portfolio"
     ]
-  },
-  {
-    "id": "instagram",
-    "name": "Instagram",
-    "url": "https://www.instagram.com/",
-    "color": "#d62976",
-    "bg": "radial-gradient(circle at 30% 20%,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5)",
-    "glyph": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/><circle cx=\"17.4\" cy=\"6.6\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\"/></svg>"
-  },
-  {
-    "id": "youtube",
-    "name": "YouTube",
-    "url": "https://www.youtube.com/",
-    "color": "#ff0000",
-    "bg": "#ff0000",
-    "glyph": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" fill-rule=\"evenodd\"><path d=\"M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8zM10 15.5v-7l6 3.5-6 3.5z\"/></svg>"
-  },
-  {
-    "id": "whatsapp",
-    "name": "WhatsApp",
-    "url": "https://web.whatsapp.com/",
-    "color": "#25d366",
-    "bg": "#25d366",
-    "glyph": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20zm4.4-5.9c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1-.2.2-.6.8-.8 1-.1.2-.3.2-.5.1-.7-.3-1.4-.7-2-1.4-.5-.6-1-1.3-1.1-1.5-.1-.2 0-.4.1-.5l.4-.4c.1-.1.2-.3.2-.4.1-.1 0-.3 0-.4l-.7-1.7c-.2-.5-.4-.4-.5-.4h-.5c-.1 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.4c.1.2 1.6 2.5 3.9 3.5.5.2.9.4 1.3.5.6.2 1.1.2 1.5.1.5-.1 1.4-.6 1.6-1.1.2-.5.2-1 .1-1.1-.1-.1-.2-.2-.4-.2z\"/></svg>"
-  },
-  {
-    "id": "x",
-    "name": "X",
-    "url": "https://x.com/",
-    "color": "#0b0b0d",
-    "bg": "#0b0b0d",
-    "glyph": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M17.5 3h3l-6.6 7.5L22 21h-6l-4.7-6.1L5.9 21H2.8l7.1-8.1L2 3h6.2l4.3 5.7L17.5 3zm-1.1 16h1.7L7.7 4.9H5.9L16.4 19z\"/></svg>"
-  },
-  {
-    "id": "facebook",
-    "name": "Facebook",
-    "url": "https://www.facebook.com/",
-    "color": "#1877f2",
-    "bg": "#1877f2",
-    "glyph": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M13.5 21v-7.2h2.4l.4-2.9h-2.8V9c0-.8.2-1.4 1.4-1.4h1.5V5c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.2H8v2.9h2.5V21h3z\"/></svg>"
-  },
-  {
-    "id": "tiktok",
-    "name": "TikTok",
-    "url": "https://www.tiktok.com/",
-    "color": "#010101",
-    "bg": "#010101",
-    "glyph": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M14 3v9.2a3.6 3.6 0 1 1-3-3.6V12a1.8 1.8 0 1 0 1.2 1.7V3h1.8c.2 1.9 1.4 3.3 3.4 3.5v1.8c-1.4-.1-2.6-.6-3.4-1.4V3z\"/></svg>"
-  },
-  {
-    "id": "spotify",
-    "name": "Spotify",
-    "url": "https://open.spotify.com/",
-    "color": "#1db954",
-    "bg": "#1db954",
-    "glyph": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M7 9.5c3.5-1 6.8-.7 9.8 1\" stroke=\"#0b0b0d\"/><path d=\"M7.5 12.4c3-.9 5.8-.6 8.4.9\" stroke=\"#0b0b0d\"/><path d=\"M8 15c2.4-.7 4.7-.5 6.8.7\" stroke=\"#0b0b0d\"/></svg>"
-  },
-  {
-    "id": "netflix",
-    "name": "Netflix",
-    "url": "https://www.netflix.com/",
-    "color": "#e50914",
-    "bg": "#e50914",
-    "glyph": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M6 3h3v18H6zM15 3h3v18h-3zM9 3l6 18\"/></svg>"
-  },
-  {
-    "id": "gmail",
-    "name": "Gmail",
-    "url": "https://mail.google.com/",
-    "color": "#ea4335",
-    "bg": "#ea4335",
-    "glyph": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><polyline points=\"3 7 12 13 21 7\"/></svg>"
-  },
-  {
-    "id": "google-maps",
-    "name": "Google Maps",
-    "url": "https://maps.google.com/",
-    "color": "#34a853",
-    "bg": "#34a853",
-    "glyph": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 7a2.5 2.5 0 0 1 0 4.5z\"/></svg>"
-  },
-  {
-    "id": "linkedin",
-    "name": "LinkedIn",
-    "url": "https://www.linkedin.com/",
-    "color": "#0a66c2",
-    "bg": "#0a66c2",
-    "glyph": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M6.5 8A1.5 1.5 0 1 0 6.5 5a1.5 1.5 0 0 0 0 3zM5 9.5h3V19H5zM10 9.5h2.8v1.3c.4-.7 1.2-1.5 2.6-1.5 2.8 0 3.3 1.8 3.3 4.2V19h-3v-4.2c0-1 0-2.3-1.4-2.3s-1.6 1.1-1.6 2.2V19h-2.7z\"/></svg>"
-  },
-  {
-    "id": "telegram",
-    "name": "Telegram",
-    "url": "https://web.telegram.org/",
-    "color": "#26a5e4",
-    "bg": "#26a5e4",
-    "glyph": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M21.5 4.3 2.9 11.4c-.9.3-.9 1.2-.2 1.5l4.6 1.4 1.8 5.4c.2.6.4.8 1 .4l2.6-2 4.8 3.5c.6.4 1 .2 1.1-.5l3-13.6c.2-1-.4-1.4-1.1-1.1zM9.8 14.2l8-5-6.4 5.8-.3 3z\"/></svg>"
-  },
-  {
-    "id": "discord",
-    "name": "Discord",
-    "url": "https://discord.com/app",
-    "color": "#5865f2",
-    "bg": "#5865f2",
-    "glyph": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M19.5 6.5A16 16 0 0 0 16 5.4l-.4.9a13 13 0 0 0-7.2 0l-.4-.9A16 16 0 0 0 4.5 6.5C2.2 10 1.6 13.4 1.9 16.8a16 16 0 0 0 4.8 2.4l1-1.6c-.5-.2-1-.5-1.5-.8l.4-.3c3.3 1.5 6.9 1.5 10.2 0l.4.3-1.5.8 1 1.6a16 16 0 0 0 4.8-2.4c.4-4-.7-7.4-2.5-10.3zM9.3 14.9c-.9 0-1.6-.8-1.6-1.8s.7-1.8 1.6-1.8 1.6.8 1.6 1.8-.7 1.8-1.6 1.8zm5.4 0c-.9 0-1.6-.8-1.6-1.8s.7-1.8 1.6-1.8 1.6.8 1.6 1.8-.7 1.8-1.6 1.8z\"/></svg>"
-  },
-  {
-    "id": "reddit",
-    "name": "Reddit",
-    "url": "https://www.reddit.com/",
-    "color": "#ff4500",
-    "bg": "#ff4500",
-    "glyph": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M22 12a2 2 0 0 0-3.4-1.4 11 11 0 0 0-5.3-1.7l1-3.3 2.9.7a1.5 1.5 0 1 0 .3-1.2l-3.6-.8-1.4 4.6a11 11 0 0 0-5.4 1.7A2 2 0 1 0 4 14.3c0 .2 0 .4.1.6a4 4 0 0 0-.1.9c0 3 3.6 5.4 8 5.4s8-2.4 8-5.4a4 4 0 0 0-.1-.9c0-.2.1-.4.1-.6zM8.5 14.5a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6zm7 0a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6zm-7 3.2c.7.6 2 1 3.5 1s2.8-.4 3.5-1c.3.3-.7 1.6-3.5 1.6s-3.8-1.3-3.5-1.6z\"/></svg>"
-  },
-  {
-    "id": "github",
-    "name": "GitHub",
-    "url": "https://github.com/",
-    "color": "#181717",
-    "bg": "#181717",
-    "glyph": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.9c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.7.4-1.1.6-1.4-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .6 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7 1 .7 2v2.9c0 .3.2.6.7.5A10 10 0 0 0 12 2z\"/></svg>"
-  },
-  {
-    "id": "notion",
-    "name": "Notion",
-    "url": "https://www.notion.so/",
-    "color": "#0b0b0d",
-    "bg": "#0b0b0d",
-    "glyph": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M8 8v8M8 8l8 8V8\" stroke-linejoin=\"round\"/></svg>"
   }
+
 ]
+
+ 
+

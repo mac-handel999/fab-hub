@@ -492,7 +492,7 @@ function createSearchResult(a){
 }
 
 /* ---- Dock ---- */
-const ROUTES=['home','add','search','settings'];
+const ROUTES=['home','add','search','settings','apk'];
 function currentRoute(){const h=(location.hash||'').replace(/^#\/?/,'');return ROUTES.includes(h)?h:null}
 function syncNav(r){
   $$('.dock-item[data-dock]').forEach(b=>{
@@ -503,11 +503,11 @@ function syncNav(r){
 }
 function resetRouteHome(){
   const r=currentRoute();
-  if(r==='add'||r==='settings'||r==='search'){history.replaceState(null,'','#/home');syncNav('home')}
+  if(r==='add'||r==='settings'||r==='search'||r==='apk'){history.replaceState(null,'','#/home');syncNav('home')}
 }
 function setRoute(r){if(currentRoute()===r){applyRoute(r);return}location.hash='#/'+r}
 function goHome(){
-  closeViewer();closeTabSwitcher();closePullSearch();closeAppLibrary();closeAddDialog();closeSettingsDialog();edit(false);
+  closeViewer();closeTabSwitcher();closePullSearch();closeAppLibrary();closeAddDialog();closeSettingsDialog();closeApkScreen();edit(false);
   currentPage=0;renderPages();
   window.scrollTo(0,0);
 }
@@ -528,6 +528,7 @@ function applyRoute(r){
   else if(r==='add'){goHome();openAddDialog()}
   else if(r==='search'){goHome();openSearchScreen()}
   else if(r==='settings'){goHome();openSettings()}
+  else if(r==='apk'){goHome();openApkScreen(apkTarget)}
 }
 function initDock(){
   const nav=$('#dock');
@@ -537,6 +538,7 @@ function initDock(){
       if(!b||!nav.contains(b))return;
       const action=b.dataset.dock;
       if(action==='current'){handleCurrent();return}
+      if(action==='apk')apkTarget=null;
       setRoute(action);
     });
   }
@@ -1481,6 +1483,352 @@ $('#resetAllBtn').onclick=()=>{
   toast('All data cleared');
 };
 $('#settingsBack').onclick=()=>{closeSettingsDialog();resetRouteHome()};
+
+/* ---- Convert to Android App (APK) ---- */
+ /* ---- Web-to-APK Builder (Phase 1: configuration only) ---- */
+const APK_LS='fabhub.apk.draft';
+const APK_MAX_BYTES=20*1024*1024,APK_MAX_FILES=500;
+const APK_PKG_RE=/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
+let apkTarget=null,apkStep=1,apkMethod='url',apkZipInfo=null,apkZipFile=null,apkIconData=null,apkMetaTimer=null,apkMetaReq=null,apkJobId=null,apkPoll=null;
+function pkgIdFromUrl(url){
+  try{
+    const h=new URL(url).hostname.replace(/^www\./,'');
+    const rev=h.split('.').reverse().join('.').replace(/[^a-zA-Z0-9.]/g,'');
+    return 'com.'+rev+'.app';
+  }catch{return 'com.fabhub.app'}
+}
+function openApkScreen(app){
+  const s=$('#apkScreen'); if(!s)return;
+  apkTarget=app||null;
+  resetApkBuilder();
+  if(app){
+    $('#apkUrl').value=app.url||'';
+    $('#apkName').value=app.name||'';
+    $('#apkPackage').value=app.packageId||pkgIdFromUrl(app.url||'');
+    if(app.icon&&/^(https?:|data:)/i.test(app.icon))apkIconData=app.icon;
+    if(app.color&&/^#[0-9a-f]{6}$/i.test(app.color))$('#apkStatusColor').value=app.color;
+    renderApkPreview();
+    if(app.url)fetchApkMeta(app.url);
+  }
+  s.hidden=false;
+  goApkStep(1);
+  setTimeout(()=>$('#apkUrl').focus(),60);
+}
+function closeApkScreen(){clearTimeout(apkMetaTimer);clearInterval(apkPoll);apkMetaReq=null;const s=$('#apkScreen');if(s)s.hidden=true}
+function resetApkBuilder(){
+  apkStep=1;apkMethod='url';apkZipInfo=null;apkZipFile=null;apkIconData=null;apkJobId=null;clearInterval(apkPoll);clearTimeout(apkMetaTimer);apkMetaReq=null;
+  $('#apkUrl').value='';$('#apkUrlErr').hidden=true;
+  $('#apkName').value='';$('#apkPackage').value='';$('#apkPackageErr').hidden=true;
+  $('#apkVersionName').value='1.0.0';$('#apkVersionCode').value='1';
+  $('#apkTheme').value='system';$('#apkOrientation').value='default';
+  $('#apkStatusColor').value='#0f172a';$('#apkNavColor').value='#0f172a';
+  $('#apkSplash').checked=false;$('#apkSplashWrap').hidden=true;$('#apkSplashColor').value='#0b1020';
+  $('#apkJs').checked=true;$('#apkDom').checked=true;
+  $('#apkUploads').checked=false;$('#apkDownloads').checked=false;
+  $('#apkCamera').checked=false;$('#apkLocation').checked=false;
+  $('#apkExternal').value='browser';
+  $('#apkOffline').checked=false;$('#apkOfflineWrap').hidden=true;$('#apkOfflineUrl').value='';
+  $('#apkBackNav').checked=true;$('#apkFullscreen').checked=true;
+  $('#apkZip').value='';$('#apkZipLabel').textContent='Choose a .zip of your website';
+  $('#apkZipInfo').hidden=true;$('#apkZipInfo').textContent='';
+  $('#apkEntryWrap').hidden=true;$('#apkEntry').value='';
+  $('#apkNote').hidden=true;$('#apkNote').textContent='';
+  $('#apkProgress').hidden=true;$('#apkProgressBar').style.width='0%';$('#apkPercent').textContent='0%';$('#apkStage').textContent='Queued…';
+  $('#apkDownload').hidden=true;$('#apkDownload').removeAttribute('href');
+  $('#apkMeta').textContent='Enter a URL to fetch the title, icon and metadata.';
+  setApkMethod('url');
+  renderApkPreview();
+}
+function setApkMethod(m){
+  apkMethod=m;
+  $$('#apkMethodSeg button').forEach(b=>{const on=b.dataset.method===m;b.classList.toggle('active',on);b.setAttribute('aria-selected',on?'true':'false')});
+  $('#apkUrlPane').hidden=m!=='url';
+  $('#apkFilesPane').hidden=m!=='files';
+  renderApkPreview();
+}
+function goApkStep(n){
+  apkStep=Math.max(1,Math.min(4,n));
+  $$('.apk-step').forEach(s=>s.hidden=+s.dataset.step!==apkStep);
+  $$('#apkSteps li').forEach(li=>{
+    const on=+li.dataset.step===apkStep;
+    li.classList.toggle('active',on);
+    if(on)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');
+  });
+  $('#apkBack').hidden=apkStep===1;
+  $('#apkNext').hidden=apkStep===4;
+  $('#apkGenerate').hidden=apkStep!==4;
+  const hints={1:'Choose a website URL or upload static files.',2:'Set the Android app identity and look.',3:'Configure how the website behaves inside the app.',4:'Review everything before generating.'};
+  $('#apkStepHint').textContent=hints[apkStep]||'';
+  if(apkStep===4)renderApkReview();
+}
+function apkUrlValid(){
+  const raw=$('#apkUrl').value.trim();
+  if(!raw)return false;
+  const norm=normalizeAddUrl(raw);
+  return !!norm&&!isLocalBlocked(norm);
+}
+function validateApkStep(n){
+  if(n===1){
+    if(apkMethod==='url')return apkUrlValid()?{ok:true}:{ok:false,msg:'Enter a valid public URL (private/localhost blocked).',el:'#apkUrlErr'};
+    if(!apkZipInfo)return {ok:false,msg:'Choose a .zip of your website first.'};
+    return {ok:true};
+  }
+  if(n===2){
+    if(!$('#apkName').value.trim())return {ok:false,msg:'Enter an app name.',focus:'#apkName'};
+    const pkg=$('#apkPackage').value.trim();
+    if(!APK_PKG_RE.test(pkg))return {ok:false,msg:'Package ID must look like com.example.app.',el:'#apkPackageErr'};
+    const vc=parseInt($('#apkVersionCode').value,10);
+    if(!Number.isInteger(vc)||vc<1)return {ok:false,msg:'Version code must be a whole number ≥ 1.',focus:'#apkVersionCode'};
+    if(!$('#apkVersionName').value.trim())return {ok:false,msg:'Enter a version name.',focus:'#apkVersionName'};
+    return {ok:true};
+  }
+  return {ok:true};
+}
+function apkNext(){
+  const v=validateApkStep(apkStep);
+  if(!v.ok){apkShowErr(v);return}
+  goApkStep(apkStep+1);
+}
+function apkBack(){goApkStep(apkStep-1)}
+function apkShowErr(v){
+  if(v.el){const e=$(v.el);if(e){e.textContent=v.msg;e.hidden=false}}
+  if(v.focus){const f=$(v.focus);if(f)f.focus()}
+  toast(v.msg,'error');
+}
+function collectApkConfig(){
+  const url=apkMethod==='url'?normalizeAddUrl($('#apkUrl').value):null;
+  return {
+    method:apkMethod,
+    source:url?{type:'url',url}:{type:'files',file:apkZipInfo&&apkZipInfo.name,entry:$('#apkEntry').value.trim()||(apkZipInfo&&apkZipInfo.index)||'index.html',files:apkZipInfo&&apkZipInfo.count,bytes:apkZipInfo&&apkZipInfo.total},
+    name:$('#apkName').value.trim(),
+    packageId:$('#apkPackage').value.trim(),
+    versionName:$('#apkVersionName').value.trim(),
+    versionCode:parseInt($('#apkVersionCode').value,10)||1,
+    icon:apkIconData||undefined,
+    theme:$('#apkTheme').value,
+    orientation:$('#apkOrientation').value,
+    statusBar:$('#apkStatusColor').value,
+    navBar:$('#apkNavColor').value,
+    splash:{enabled:$('#apkSplash').checked,color:$('#apkSplashColor').value},
+    webview:{
+      javascript:$('#apkJs').checked,
+      domStorage:$('#apkDom').checked,
+      fileUploads:$('#apkUploads').checked,
+      downloads:$('#apkDownloads').checked,
+      camera:$('#apkCamera').checked,
+      location:$('#apkLocation').checked,
+      externalLinks:$('#apkExternal').value,
+      offlineFallback:$('#apkOffline').checked,
+      offlineUrl:$('#apkOfflineUrl').value.trim()||undefined,
+      backNavigation:$('#apkBackNav').checked,
+      fullscreen:$('#apkFullscreen').checked
+    },
+    buildType:'webview',
+    createdAt:Date.now()
+  };
+}
+function apkReviewRow(label,value){
+  const row=document.createElement('div');row.className='apk-review-row';
+  const dt=document.createElement('span');dt.className='apk-review-k';dt.textContent=label;
+  const dd=document.createElement('span');dd.className='apk-review-v';dd.textContent=value;
+  row.append(dt,dd);return row;
+}
+function renderApkReview(){
+  const c=collectApkConfig();
+  const box=$('#apkReview');box.innerHTML='';
+  const head=document.createElement('div');head.className='apk-review-head';
+  const tile=document.createElement('div');tile.className='preview-tile';
+  tile.append(createIconEl({url:c.source.url,name:c.name,icon:c.icon,color:'#0f172a'}));
+  const title=document.createElement('div');
+  const b=document.createElement('strong');b.textContent=c.name||'(unnamed)';
+  const sm=document.createElement('small');sm.textContent=c.packageId||'';
+  title.append(b,sm);head.append(tile,title);box.append(head);
+  box.append(apkReviewRow('Source',c.source.type==='url'?c.source.url:(c.source.file+' · '+c.source.files+' files')));
+  if(c.source.type==='files')box.append(apkReviewRow('Entry file',c.source.entry));
+  box.append(apkReviewRow('Version',c.versionName+' (code '+c.versionCode+')'));
+  box.append(apkReviewRow('Appearance',c.theme+' · '+c.orientation));
+  box.append(apkReviewRow('System bars',c.statusBar+' / '+c.navBar));
+  const perms=[];
+  if(c.webview.camera)perms.push('camera');
+  if(c.webview.location)perms.push('location');
+  if(c.webview.fileUploads)perms.push('file uploads');
+  if(c.webview.downloads)perms.push('downloads');
+  box.append(apkReviewRow('Permissions',perms.length?perms.join(', '):'none'));
+  box.append(apkReviewRow('Build type','Website WebView APK'));
+}
+function renderApkPreview(){
+  const name=$('#apkName').value.trim();
+  let a;
+  if(apkMethod==='url'){
+    const url=$('#apkUrl').value.trim();
+    a={url:url||undefined,name:name||(apkTarget&&apkTarget.name)||'?',icon:apkIconData,color:(apkTarget&&apkTarget.color)||'#0f172a'};
+  }else{
+    a={name:name||(apkZipInfo&&apkZipInfo.name)||'Website files',icon:apkIconData,color:'#0f172a'};
+  }
+  renderPreviewTile('#apkPreviewTile',a);
+  const t2=$('#apkPreviewTile2');if(t2)renderPreviewTile('#apkPreviewTile2',a);
+}
+async function fetchApkMeta(url){
+  const norm=normalizeAddUrl(url);
+  if(!norm||isLocalBlocked(norm))return;
+  apkMetaReq=norm;
+  $('#apkMeta').textContent='Fetching title, icon and metadata…';
+  clearTimeout(apkMetaTimer);
+  apkMetaTimer=setTimeout(async()=>{
+    if(apkMetaReq!==norm)return;
+    const m=await api('/api/meta?url='+enc(norm));
+    if(apkMetaReq!==norm||!m||m.error)return;
+    if(!$('#apkName').value.trim()&&m.name)$('#apkName').value=cleanName(m.name);
+    if(!apkIconData&&m.icon)apkIconData=m.icon;
+    $('#apkMeta').textContent=(cleanName(m.name)||domainOf(norm))+' · '+domainOf(norm);
+    renderApkPreview();
+  },400);
+}
+function parseZipEntries(buf){
+  const dv=new DataView(buf),len=buf.byteLength;
+  let eocd=-1;
+  for(let i=len-22;i>=Math.max(0,len-22-65535);i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break}}
+  if(eocd<0)throw new Error('Not a valid .zip (missing end record).');
+  const count=dv.getUint16(eocd+10,true);
+  let off=dv.getUint32(eocd+16,true);
+  const names=[];let total=0;
+  for(let i=0;i<count;i++){
+    if(off+46>len||dv.getUint32(off,true)!==0x02014b50)throw new Error('Corrupt .zip central directory.');
+    const nlen=dv.getUint16(off+28,true),elen=dv.getUint16(off+30,true),clen=dv.getUint16(off+32,true);
+    const usize=dv.getUint32(off+24,true);
+    const name=new TextDecoder('utf-8').decode(new Uint8Array(buf,off+46,nlen));
+    if(!name.endsWith('/')){names.push(name);total+=usize}
+    off+=46+nlen+elen+clen;
+  }
+  return {names,total,count:names.length};
+}
+function zipNamesSafe(names){
+  for(const n of names){
+    if(n.startsWith('/')||/^[a-zA-Z]:/.test(n)||n.includes('\\'))return false;
+    if(n.split('/').includes('..'))return false;
+  }
+  return true;
+}
+async function handleApkZip(file){
+  const info=$('#apkZipInfo');info.hidden=true;info.classList.remove('err');apkZipFile=null;
+  if(!file)return;
+  if(!/\.zip$/i.test(file.name)){info.textContent='Please choose a .zip file.';info.classList.add('err');info.hidden=false;apkZipInfo=null;return}
+  if(file.size>APK_MAX_BYTES){info.textContent='That archive is larger than 20 MB.';info.classList.add('err');info.hidden=false;apkZipInfo=null;return}
+  try{
+    const buf=await file.arrayBuffer();
+    const z=parseZipEntries(buf);
+    if(z.count>APK_MAX_FILES){info.textContent='That archive has more than 500 files.';info.classList.add('err');info.hidden=false;apkZipInfo=null;return}
+    if(z.total>APK_MAX_BYTES){info.textContent='The uncompressed files exceed 20 MB.';info.classList.add('err');info.hidden=false;apkZipInfo=null;return}
+    if(!zipNamesSafe(z.names)){info.textContent='The archive contains unsafe paths (absolute or "..").';info.classList.add('err');info.hidden=false;apkZipInfo=null;return}
+    const idx=z.names.find(n=>/index\.html$/i.test(n))||null;
+    apkZipInfo={name:file.name,count:z.count,total:z.total,index:idx,sample:z.names.slice(0,8)};
+    apkZipFile=file;
+    info.textContent=file.name+' · '+z.count+' files · '+(z.total/1024).toFixed(0)+' KB'+(idx?' · entry: '+idx:' · no index.html found');
+    info.hidden=false;
+    $('#apkEntryWrap').hidden=!idx;$('#apkEntry').value=idx||'';
+    $('#apkZipLabel').textContent=file.name;
+    renderApkPreview();
+  }catch(e){
+    info.textContent='Could not read that archive: '+((e&&e.message)||e);info.classList.add('err');info.hidden=false;apkZipInfo=null;
+  }
+}
+function deviceUid(){
+  let id=localStorage.getItem('fabhub.uid');
+  if(!id||!/^[0-9a-f-]{36}$/i.test(id)){
+    id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&0x3|0x8)).toString(16)});
+    localStorage.setItem('fabhub.uid',id);
+  }
+  return id;
+}
+function apkProgress(pct,stage){
+  $('#apkProgress').hidden=false;
+  $('#apkProgressBar').style.width=String(pct)+'%';
+  $('#apkPercent').textContent=String(pct)+'%';
+  if(stage)$('#apkStage').textContent=stage;
+}
+async function uploadApkZip(){
+  const r=await fetch('/api/apk/upload',{method:'POST',headers:{'content-type':'application/json','x-fabhub-uid':deviceUid()},body:JSON.stringify({name:apkZipFile.name})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||d.error)throw new Error(d.error||'Upload setup failed');
+  const put=await fetch(d.uploadUrl,{method:'PUT',headers:{'content-type':'application/zip'},body:apkZipFile});
+  if(!put.ok)throw new Error('Upload failed');
+  return d.path;
+}
+function apkDone(){
+  const a=$('#apkDownload');a.href='/api/apk/download/'+encodeURIComponent(apkJobId);a.hidden=false;
+  const n=$('#apkNote');n.textContent='Build complete. Download the signed APK, then open it on Android (enable "Install unknown apps" for your browser).';n.hidden=false;
+  const b=$('#apkGenerate');b.disabled=false;b.textContent='Build another';
+  toast('APK ready');
+}
+function apkFail(msg){
+  const n=$('#apkNote');n.textContent=msg;n.hidden=false;
+  const b=$('#apkGenerate');b.disabled=false;b.textContent='Generate APK';
+  toast(msg,'error');
+}
+function pollApk(){
+  clearInterval(apkPoll);let tries=0;
+  apkPoll=setInterval(async()=>{
+    tries++;
+    try{
+      const r=await fetch('/api/apk/status/'+encodeURIComponent(apkJobId),{headers:{'x-fabhub-uid':deviceUid()}});
+      if(r.status===404){clearInterval(apkPoll);apkFail('Build not found.');return}
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok){apkFail(d.error||'Could not read build status.');clearInterval(apkPoll);return}
+      apkProgress(d.progress||0,d.stage||d.status||'Building…');
+      if(d.status==='completed'){clearInterval(apkPoll);apkDone()}
+      else if(d.status==='failed'){clearInterval(apkPoll);apkFail(d.error||'Build failed.')}
+      else if(tries>120){clearInterval(apkPoll);apkFail('Timed out waiting for the build.')}
+    }catch(e){/* keep polling */}
+  },3000);
+}
+async function apkGenerate(){
+  for(let n=1;n<=3;n++){const v=validateApkStep(n);if(!v.ok){goApkStep(n);apkShowErr(v);return}}
+  const b=$('#apkGenerate');b.disabled=true;b.textContent='Starting…';
+  $('#apkNote').hidden=true;$('#apkDownload').hidden=true;
+  try{
+    const cfg=collectApkConfig();
+    try{localStorage.setItem(APK_LS,JSON.stringify(cfg))}catch{}
+    let sourcePath,sourceName;
+    if(cfg.method==='files'){apkProgress(2,'Uploading website files…');sourcePath=await uploadApkZip();sourceName=apkZipFile.name}
+    apkProgress(5,'Queuing build…');
+    const r=await fetch('/api/apk/build',{method:'POST',headers:{'content-type':'application/json','x-fabhub-uid':deviceUid()},body:JSON.stringify({config:cfg,sourcePath,sourceName})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||d.error){throw new Error(d.error||(r.status===503?'Build service is not configured on this deployment.':'Could not start the build.'))}
+    apkJobId=d.jobId;
+    b.textContent='Building…';
+    pollApk();
+  }catch(e){apkFail((e&&e.message)||String(e))}
+}
+$('#apkClose').onclick=()=>{closeApkScreen();resetRouteHome()};
+$('#apkNext').onclick=apkNext;
+$('#apkBack').onclick=apkBack;
+$('#apkGenerate').onclick=apkGenerate;
+$$('#apkMethodSeg button').forEach(b=>b.onclick=()=>setApkMethod(b.dataset.method));
+$('#apkUrl').addEventListener('input',()=>{apkMetaReq=null;renderApkPreview();fetchApkMeta($('#apkUrl').value)});
+$('#apkName').addEventListener('input',renderApkPreview);
+$('#apkSplash').onchange=()=>{$('#apkSplashWrap').hidden=!$('#apkSplash').checked};
+$('#apkOffline').onchange=()=>{$('#apkOfflineWrap').hidden=!$('#apkOffline').checked};
+$('#apkUploadIcon').onclick=()=>$('#apkIconFile').click();
+$('#apkIconFile').onchange=async e=>{const f=e.target.files[0];if(f){try{apkIconData=await dataUrlFromFile(f,192);$('#apkIconFile').value='';renderApkPreview()}catch{}}};
+$('#apkResetIcon').onclick=async()=>{apkIconData=null;if(apkMethod==='url'){const m=await api('/api/meta?url='+enc(normalizeAddUrl($('#apkUrl').value)||''));if(m&&m.icon)apkIconData=m.icon}renderApkPreview()};
+$('#apkZip').onchange=e=>handleApkZip(e.target.files[0]);
+$('#apkDrop').addEventListener('dragover',e=>{e.preventDefault();$('#apkDrop').classList.add('drag')});
+$('#apkDrop').addEventListener('dragleave',()=>$('#apkDrop').classList.remove('drag'));
+$('#apkDrop').addEventListener('drop',e=>{e.preventDefault();$('#apkDrop').classList.remove('drag');const f=e.dataTransfer.files[0];if(f)handleApkZip(f)});
+$('#editApk').onclick=()=>{
+  const a=mine.find(m=>m.url===editDialogUrl);
+  closeEditDialog();
+  if(a)openApkScreen(a);
+};
+$('#addApk').onclick=()=>{
+  const a=currentAddApp();
+  if(!a){toast('Enter a valid URL first','error');return}
+  closeAddDialog();
+  openApkScreen({url:a.url,name:a.name,icon:a.icon,color:a.color});
+};
+function openApkBuilderFromNav(){apkTarget=null;setRoute('apk')}
+$('#homeApkCard').onclick=openApkBuilderFromNav;
+$('#settingsApkBtn').onclick=()=>{closeSettingsDialog();resetRouteHome();openApkBuilderFromNav()};
 
 /* ---- Toast ---- */
 function toast(msg,type='info'){

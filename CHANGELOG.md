@@ -1,5 +1,47 @@
 # CHANGELOG
 
+## Web-to-APK Builder — Phase 3 (build job management)
+- New Vercel API routes under `api/apk/` (old unused `api/apk.js` proxy removed):
+  - `POST /api/apk/build` — validates config, creates a `queued` `apk_builds` row, returns `{ jobId }` (202).
+  - `GET /api/apk/status/:jobId` — status, progress, stage, error tail, `downloadReady`, size + signing fingerprint.
+  - `GET /api/apk/history` — the device's 50 most recent builds.
+  - `GET /api/apk/download/:jobId` — 302 to a 5-minute signed Supabase Storage URL (completed builds only).
+  - `DELETE /api/apk/job/:jobId` — removes the row and its stored source/APK objects.
+  - `POST /api/apk/upload` — returns a short-lived signed upload URL; the client PUTs the `.zip` directly to Storage, then builds with `sourcePath`.
+- **Auth & scoping**: every route requires a client-generated device UUID (`x-fabhub-uid`); the server uses the Supabase service-role key and always filters by that uid. Missing/invalid → 401; unconfigured → 503; bad input → 400; >10 builds/hour → 429. The service key is never returned to the client.
+- **Validation** (`api/apk/_lib.js`): HTTPS-only public URLs, SSRF/private-IP blocking, package-id regex, version code, theme/orientation/colors, WebView flags; uploaded zips are re-validated on the worker.
+- **Frontend progress UI** (Step 4): **Generate APK** now uploads (files mode) → `POST /api/apk/build` → polls `/api/apk/status` every 3s with a real progress bar + stage label → reveals **Download APK** on completion; failures/timeouts show a clear message. Config is still cached to `localStorage`. Device id persisted in `fabhub.uid`.
+- Schema: `apk_builds.user_id` is a device UUID (FK to `auth.users` dropped); RLS still blocks direct client table access (all access goes through the service-role API).
+- Verified: all API + app JS `node --check` clean; auth/validation paths return 401/503/400 correctly; pages serve 200. Live build/queue flow requires Supabase env + the Phase 2 worker.
+
+## Web-to-APK Builder — Phase 2 (Android build infrastructure)
+- New `worker/` Node.js service that compiles, signs and verifies **real signed APKs** — never in a Vercel function or the browser. Flow: `Fab Hub frontend → Vercel API → apk_builds queue → worker → Supabase Storage`.
+- **Fixed Kotlin WebView template** (`worker/template/`): Gradle 8 / AGP 8.5 / Kotlin, `MainActivity.kt` with JS + DOM storage, safe file chooser, `DownloadManager`, runtime camera/location permission requests, external-link handling (system browser / Chrome custom tab / in-app), offline fallback, Back navigation and optional fullscreen. Uploaded static sites load via `WebViewAssetLoader` (`https://appassets.androidplatform.net/assets/…`).
+- **Per-job preparation** (`src/prepare.js`): copies the template, substitutes `__TOKEN__` placeholders (package id, version, colors, theme, orientation, WebView flags, source URL/entry), and extracts uploaded zips into `assets/` with **ZIP-Slip** protection plus 20 MB / 500-file caps (re-validated on the worker, never trusting the client).
+- **Build stages** (`src/build.js`): prepare → configure → `gradle assembleRelease` → sign → verify → upload → complete, writing `build_progress`/`build_stage`/append-only `build_log` back to the row. Stages map to the spec's 9 steps.
+- **Signing** (`src/sign.js`): `keytool` keystore auto-created from env secrets (kept out of git, stable identity), `apksigner sign`, then `apksigner verify --print-certs`; the SHA-256 fingerprint is stored on the build row. A build is only marked `completed` after the APK exists and passes verification.
+- **Queue + storage** (`src/queue.js`, `src/storage.js`): Supabase REST claim (`queued→building` guarded), progress/log/complete/fail, and private-bucket upload/download.
+- **Schema** (`supabase/apk_builds.sql`): `apk_builds` table, queue/user indexes, append-log trigger, RLS (own rows; updates only via service role), private `apk-builds` bucket + per-user object policy.
+- **Config/docs**: `worker/.env.example`, `worker/README.md` (worker host needs JDK 17 + Android SDK + Gradle), `.gitignore` excludes secrets/work/node_modules.
+- Verified statically: all worker JS `node --check` clean, all template XML well-formed, `prepare()` substitutes every token, asset extraction works and rejects `../` paths. **Actual compilation was not run** — this sandbox has no Android SDK/Gradle; builds run on the worker host.
+
+## Web-to-APK Builder — Phase 1 (UI & configuration)
+- New **Web-to-APK Builder** screen (`#/apk`, full-screen, responsive) with a 4-step workflow: **1 Website → 2 Android → 3 WebView → 4 Review**, a stepper header, per-step hints, Back/Continue/Generate actions and full keyboard/screen-reader labelling.
+- **Step 1 – Source**: segmented *Website URL* / *Upload files*. URL mode normalizes and validates the address (private/localhost blocked via the existing `isLocalBlocked`), debounced `/api/meta` lookup fills the title, favicon and a live preview. Files mode accepts a `.zip` (drag & drop or picker) and performs real client-side validation: 20 MB / 500-file caps, uncompressed-size cap, **ZIP-Slip** path checks, and automatic `index.html` detection (minimal central-directory parser, no external library) with an editable entry file.
+- **Step 2 – Android config**: app name, package ID (validated `com.example.app` regex), version name/code, icon upload (192 px, reused `dataUrlFromFile`) or site icon, theme (system/light/dark), orientation, status/nav bar colors and an optional splash color.
+- **Step 3 – WebView settings** with secure defaults: JavaScript + DOM storage on; file uploads, downloads, camera, location and offline fallback off; external links open in the system browser; Back navigation and fullscreen on. Runtime permissions are never auto-granted.
+- **Step 4 – Review**: icon, name, package, source (URL or file + entry), version, appearance, system bars, requested permissions and build type, then a prominent **Generate APK** button.
+- **Honest about compilation**: Phase 1 only captures configuration. *Generate APK* validates every step, persists the config to `localStorage` (`fabhub.apk.draft`) and states that the Android build worker (Phase 2) will compile/sign/verify a real `.apk` — no fake progress or APK is produced.
+- **Entry points**: new **Tools** dock item, a **Tools** card on the home screen, a **Tools** section in Settings, plus the existing Add App ("Make an Android app") and per-app Edit ("Android app") actions.
+- Reuses existing components/routing/theme (`screen`, `field`, `toggle`, `segmented`, `preview-tile`, `createIconEl`, `renderPreviewTile`, hash router) and adds `.apk-*` / `.tool-card` styles with responsive dock rules for the 6th item.
+
+## APK export — install any app/website as an Android app
+- New **APK screen** (`#/apk`, full-screen sheet) reachable from the per-app **Edit** dialog ("Build Android app") and the Add screen ("Make an Android app"): editable app name, URL and package id (`com.<reversed-host>.app`), live icon preview, and a status line.
+- **Real cloud build** via a new serverless proxy `api/apk.js` (PWABuilder / Bubblewrap TWA). A real APK cannot be compiled in the browser or a Vercel function, so the proxy: discovers the site's `manifest`/`theme-color`/icon (bounded 4s fetch, SSRF-guarded via `safeUrl`), enqueues a job at `pwabuilder-cloudapk.azurewebsites.net/enqueuePackageJob`, polls `getPackageJob`, and streams the finished zip from `downloadPackageZip`.
+- **Job authorization**: PWABuilder authorizes status/download with `Authorization: Bearer <accessToken>` (returned by enqueue). The proxy forwards the token (query `token` or `Authorization` header) and the client stores `accessToken`, passing it on every poll and on the download link — no server-side session needed.
+- **Client flow** (`app.js`): `startApkBuild` → `pollApk` every 5s (up to 60 tries) reads `status` (`Complete`/`Failed`/…), then reveals a **Download .zip** button; failures/timeouts surface a clear message and point to pwabuilder.com. `pkgIdFromUrl` derives a stable package id.
+- Output is the standard Bubblewrap Android Studio project zip (TWA); the APK/AAB is generated from it in Android Studio — the UI states this explicitly.
+
 ## Catalog — popular apps with brand glyphs
 - Added 16 well-known apps (Instagram, YouTube, WhatsApp, X, Facebook, TikTok, Spotify, Netflix, Gmail, Google Maps, LinkedIn, Telegram, Discord, Reddit, GitHub, Notion) to `catalog.json`, each with `url`, `color`, `bg` and an inline `glyph` (Simple Icons-style marks, CC0).
 - The app now renders catalog entries that carry a `glyph` as a brand-colored inline-SVG tile (`createIconEl`/`iconHtml` + `.app-glyph` CSS) — the same look as the landing mockups — in Library search results.
