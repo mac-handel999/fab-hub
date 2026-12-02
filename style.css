@@ -1927,6 +1927,9 @@ dialog button[value="default"]{background:var(--acc);color:#fff;border-color:var
 .apk-progress-bar span{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--acc),var(--acc-glow));transition:width .3s}
 .apk-progress-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
 .apk-download{display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;margin-top:4px}
+.apk-qr{display:block;margin:12px auto;border-radius:8px;background:#fff;padding:8px}
+.apk-link-meta{display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;color:var(--mut);margin:4px 0}
+.link-btn{background:none;border:none;color:var(--acc);font-size:12px;cursor:pointer;text-decoration:underline;padding:0}
 .apk-actions{display:flex;align-items:center;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:rgba(var(--card-rgb),.9);backdrop-filter:saturate(180%) blur(20px)}
 .apk-step-hint{flex:1;color:var(--mut);font-size:12px}
 code{background:rgba(var(--fg-rgb),.08);padding:1px 5px;border-radius:5px;font-size:.92em}

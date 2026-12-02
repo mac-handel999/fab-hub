@@ -1,9 +1,12 @@
 'use strict';
 
+const crypto = require('crypto');
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PKG_RE = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
 const RESERVED_PREFIXES = ['com.google.', 'com.android.', 'android.', 'app.fabhub.'];
 const REQUIRED_PREFIX = 'app.fabhub.';
+const DOWNLOAD_TTL_MS = 10 * 60 * 1000;
 
 function uid(req) {
   const v = req.headers['x-fabhub-uid'] || req.headers['X-FabHub-Uid'];
@@ -142,4 +145,39 @@ function send(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
-module.exports = { uid, creds, rest, rateLimit, rateLimitIp, globalConcurrency, safeUrl, validateConfig, send, UUID_RE, hashIp };
+function downloadSecret() {
+  return process.env.DOWNLOAD_SIGNING_SECRET || '';
+}
+
+function signDownload(jobId) {
+  const secret = downloadSecret();
+  if (!secret) return null;
+  const exp = Date.now() + DOWNLOAD_TTL_MS;
+  const payload = jobId + '.' + exp;
+  const sig = crypto.createHmac('sha256', secret).update(payload).digest('hex');
+  return { token: payload + '.' + sig, exp };
+}
+
+function verifyDownload(token) {
+  try {
+    const secret = downloadSecret();
+    if (!secret || !token || typeof token !== 'string') return null;
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const [jobId, expStr, sig] = parts;
+    if (!jobId || !expStr || !sig) return null;
+    const exp = parseInt(expStr, 10);
+    if (!Number.isFinite(exp)) return null;
+    if (Date.now() > exp) return null;
+    const expected = crypto.createHmac('sha256', secret).update(jobId + '.' + expStr).digest('hex');
+    const a = Buffer.from(sig, 'hex');
+    const b = Buffer.from(expected, 'hex');
+    if (a.length !== b.length) return null;
+    if (!crypto.timingSafeEqual(a, b)) return null;
+    return { jobId, exp };
+  } catch {
+    return null;
+  }
+}
+
+module.exports = { uid, creds, rest, rateLimit, rateLimitIp, globalConcurrency, safeUrl, validateConfig, send, UUID_RE, hashIp, signDownload, verifyDownload };

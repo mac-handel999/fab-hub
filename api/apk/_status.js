@@ -1,6 +1,6 @@
 'use strict';
 
-const { rest, send } = require('./_lib');
+const { rest, send, signDownload } = require('./_lib');
 
 module.exports = async (req, res, uid, c) => {
   if (req.method !== 'GET') return send(res, 405, { error: 'Method not allowed.' });
@@ -14,13 +14,17 @@ module.exports = async (req, res, uid, c) => {
   if (!rows || !rows.length) return send(res, 404, { error: 'Build not found.' });
   const j = rows[0];
   const failed = j.build_status === 'failed';
+  const completed = j.build_status === 'completed';
+  const signed = completed ? signDownload(j.id) : null;
   return send(res, 200, {
     jobId: j.id,
     status: j.build_status,
     progress: j.build_progress,
     stage: j.build_stage,
     error: failed ? String(j.build_log || '').slice(-500) : undefined,
-    downloadReady: j.build_status === 'completed',
+    downloadReady: completed,
+    downloadUrl: signed ? '/api/apk/download?token=' + encodeURIComponent(signed.token) : undefined,
+    downloadExpiresAt: signed ? new Date(signed.exp).toISOString() : undefined,
     apkSize: j.apk_size,
     signingFingerprint: j.signing_fingerprint,
     createdAt: j.created_at,

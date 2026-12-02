@@ -7,3 +7,6 @@ worker/.env
 .env.local
 *.keystore
 *.jks
+.env*
+!.env.example
+!worker/.env.example

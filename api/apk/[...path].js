@@ -17,24 +17,27 @@ const ROUTES = {
   'POST /upload': uploadHandler,
 };
 
+const NO_UID_ROUTES = new Set(['GET /DOWNLOAD']);
+
 module.exports = async (req, res) => {
+  const rawPath = req.query.path;
+  const pathParts = (Array.isArray(rawPath) ? rawPath : [rawPath]).filter(Boolean);
+  const routeKey = (req.method + ' ' + '/' + pathParts.join('/')).toUpperCase();
+
   const c = creds();
   if (!c) return send(res, 503, { error: 'Build service is not configured.' });
 
-  const pathParts = (req.query.path || []).filter(Boolean);
-  const routeKey = (req.method + ' ' + '/' + pathParts.join('/')).toUpperCase();
   const handler = ROUTES[routeKey];
-
-  if (!handler) return send(res, 404, { error: 'Not found.' });
+  if (!handler) return send(res, 404, { error: 'Not found.', path: pathParts, method: req.method });
 
   const id = uid(req);
-  if (!id) return send(res, 401, { error: 'Missing or invalid device id.' });
+  if (!id && !NO_UID_ROUTES.has(routeKey)) return send(res, 401, { error: 'Missing or invalid device id.' });
 
   const ipHash = hashIp(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown');
-  if (!rateLimit('build:' + id, 10, 60 * 60 * 1000)) return send(res, 429, { error: 'Too many builds from this device. Try again later.' });
+  if (!rateLimit('build:' + (id || 'anon'), 10, 60 * 60 * 1000)) return send(res, 429, { error: 'Too many builds from this device. Try again later.' });
   if (!rateLimitIp('build:ip:' + ipHash, 20, 60 * 60 * 1000)) return send(res, 429, { error: 'Too many builds from this IP. Try again later.' });
 
-  if (['POST /build'.toUpperCase(), 'POST /upload'.toUpperCase()].includes(routeKey)) {
+  if (['POST /BUILD', 'POST /UPLOAD'].includes(routeKey)) {
     const released = await globalConcurrency.acquire();
     if (!released) return send(res, 429, { error: 'Build queue full. Try again later.' });
     req._concurrencyRelease = released;

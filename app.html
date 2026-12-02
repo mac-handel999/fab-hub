@@ -534,6 +534,8 @@
           <div class="apk-progress-meta"><span id="apkStage">Queued…</span><span id="apkPercent">0%</span></div>
         </div>
         <a id="apkDownload" class="primary apk-download" hidden download>Download APK</a>
+        <img id="apkQr" class="apk-qr" hidden alt="Scan to download on your phone" width="200" height="200">
+        <div class="apk-link-meta" id="apkLinkMeta" hidden><span id="apkLinkExpiry"></span> <button type="button" id="apkRefresh" class="link-btn" hidden>Refresh link</button></div>
         <div class="apk-note" id="apkNote" hidden></div>
       </section>
     </div>
@@ -575,6 +577,7 @@
   </div>
 </div>
 
+<script src="/qr.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>
