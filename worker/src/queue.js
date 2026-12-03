@@ -32,6 +32,20 @@ async function claim() {
   return Array.isArray(claimed) && claimed.length ? claimed[0] : { ...job, status: 'building' };
 }
 
+async function claimSpecific(id) {
+  cfg.requireSecrets();
+  const base = cfg.supabaseUrl.replace(/\/$/, '') + '/rest/v1/apk_builds';
+  // Atomic claim: only move queued -> building for this specific ID.
+  const up = await fetch(base + '?id=eq.' + encodeURIComponent(id) + '&status=eq.queued', {
+    method: 'PATCH',
+    headers: { ...headers(), Prefer: 'return=representation' },
+    body: JSON.stringify({ status: 'building', build_progress: 5, build_stage: 'Preparing Android project', updated_at: new Date().toISOString() }),
+  });
+  if (!up.ok) return null; // not found or not claimable
+  const claimed = await up.json();
+  return Array.isArray(claimed) && claimed.length ? claimed[0] : null;
+}
+
 async function progress(id, pct, stage) {
   const base = cfg.supabaseUrl.replace(/\/$/, '') + '/rest/v1/apk_builds?id=eq.' + encodeURIComponent(id);
   await fetch(base, {
@@ -80,4 +94,4 @@ async function fail(id, message) {
   });
 }
 
-module.exports = { claim, progress, log, complete, fail };
+module.exports = { claim, claimSpecific, progress, log, complete, fail };

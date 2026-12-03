@@ -5,19 +5,80 @@ WebView template. Compilation runs **only here** — never in a Vercel function 
 the browser.
 
 ```
-Fab Hub frontend → Vercel API → apk_builds queue → this worker → Supabase Storage
+Fab Hub frontend → Vercel API → apk_builds queue → worker (local / Docker / GitHub Actions) → Supabase Storage
 ```
 
-## Requirements (worker host)
+## Modes
 
+| Mode | Use case | How it runs |
+|------|----------|-------------|
+| **GitHub Actions** (recommended) | Production, automatic, no server needed | `.github/workflows/build-apk.yml` triggers on job creation + scheduled sweep |
+| **Local** | Development, testing | `npm start` in `worker/` |
+| **Docker** | Self-hosted server | `docker build -t fabhub-apk-worker -f worker/Dockerfile .` |
+
+---
+
+## GitHub Actions Setup (Recommended)
+
+This is the easiest way to run builds automatically for all users. No server to manage.
+
+### 1. Create a GitHub Token
+- Go to **GitHub → Settings → Developer settings → Fine-grained tokens**
+- Choose your Fab Hub repo only
+- Permissions: **Actions: Read and write**
+- Set an expiry and add a calendar reminder to renew it
+
+### 2. Add Repository Secrets
+In your repo: **Settings → Secrets and variables → Actions → New repository secret**
+
+| Secret | Value |
+|--------|-------|
+| `SUPABASE_URL` | `https://your-project.supabase.co` |
+| `SUPABASE_SERVICE_ROLE_KEY` | `your-service-role-key` |
+| `APK_BUCKET` | `apk-builds` |
+| `KEYSTORE_B64` | `base64 -w0 ~/secrets/fabhub-release.jks` (output of that command) |
+| `KEYSTORE_PASSWORD` | `your-keystore-password` |
+| `KEY_ALIAS` | `fabhub` |
+| `KEY_PASSWORD` | `your-key-password` |
+| `SAFE_BROWSING_KEY` | *(optional)* |
+| `BLOCKLIST_URL` | *(optional)* |
+
+### 3. Add to Vercel (API)
+In **Vercel Dashboard → Settings → Environment Variables** (or `.env.local`):
+
+| Variable | Value |
+|----------|-------|
+| `GITHUB_TOKEN` | The token from step 1 |
+| `GITHUB_REPO` | `owner/repo` (e.g., `fabian-codes-hq/fab-hub`) |
+| `GITHUB_WORKFLOW` | `build-apk.yml` (default) |
+| `GITHUB_REF` | `main` (default) |
+
+### 4. How it works
+```
+User taps Generate
+    → Vercel API inserts job in Supabase (status: queued)
+    → Vercel API dispatches GitHub Actions workflow (build-apk.yml) with build_id
+    → GitHub runner starts, claims the job, builds APK, uploads to Supabase
+    → UI polls status, shows progress, Download + QR appear when done
+    → Scheduled sweep (every 10 min) catches any missed jobs
+```
+
+**Cost:** Free for public repos. Private repos: ~2,000 min/month on GitHub Free plan (a few hundred builds).
+
+---
+
+## Local Development
+
+Use this for testing changes to the worker/template.
+
+### Requirements
 - Node.js ≥ 18
 - Java JDK 17
 - Android SDK (platform 34 + build-tools) with `ANDROID_HOME` set
 - Gradle 8.x on `PATH` (or set `GRADLE_BIN`)
 - Accepted Android SDK licenses (`sdkmanager --licenses`)
 
-## Quick Start (Local)
-
+### Quick Start
 ```bash
 cd worker
 cp .env.example .env      # fill in Supabase + signing values
@@ -25,10 +86,24 @@ npm install
 npm start
 ```
 
+### Worker Modes
+```bash
+# Default: polling mode (runs forever, claims one job at a time)
+npm start
+
+# Run a single job and exit (for GitHub Actions)
+npm start -- --once --job <JOB_ID>
+
+# Drain mode: process up to 10 queued jobs and exit (for scheduled sweep)
+npm start -- --drain
+```
+
 The worker polls `apk_builds` for `queued` rows, claims one, then runs the
 stages: prepare → configure → compile → sign → verify → upload → complete.
 Progress and a build log are written back to the row; the signed APK is stored
 in the private `apk-builds` bucket at `<jobId>/app-release.apk`.
+
+---
 
 ## Signing
 
@@ -36,6 +111,10 @@ in the private `apk-builds` bucket at `<jobId>/app-release.apk`.
 `APK_KEY_PASS` if missing. Keep the keystore **out of git** and stable: changing
 it breaks update compatibility for already-installed apps. The signing SHA-256
 fingerprint is stored on the build row.
+
+For GitHub Actions, the keystore is decoded from `KEYSTORE_B64` at runtime.
+
+---
 
 ## Template
 
@@ -46,12 +125,16 @@ URL or local `assets/`). Uploaded static sites are extracted into
 (`https://appassets.androidplatform.net/assets/…`). Unsafe archive paths
 (ZIP Slip) and size/count limits are enforced again on the worker.
 
+---
+
 ## Security
 
 - No secrets in the repo; everything comes from env / a secrets manager.
 - Uploaded files are data only — never executed as Gradle/shell scripts.
 - The WebView bridge is minimal and permissions are requested at runtime.
 - APKs are signed and verified (`apksigner verify`) before upload.
+
+---
 
 ## Android App Security Features
 
@@ -63,9 +146,9 @@ The generated APK includes:
 4. **Safe Browsing check** — Optional Google Safe Browsing API integration (set `SAFE_BROWSING_KEY`).
 5. **Domain blocklist** — Optional remote blocklist (set `BLOCKLIST_URL`) that disables blocked apps.
 
-## Environment Variables
+---
 
-All configuration comes from environment variables. Copy `.env.example` to `.env` and fill in:
+## Environment Variables
 
 | Variable | Required | Description |
 |----------|----------|-------------|
@@ -76,8 +159,8 @@ All configuration comes from environment variables. Copy `.env.example` to `.env
 | `BUILD_TIMEOUT_MS` | No | Gradle build timeout ms (default: 900000) |
 | `WORKER_WORKDIR` | No | Working directory (default: `./work`) |
 | `GRADLE_BIN` | No | Gradle binary (default: `gradle`) |
-| `ANDROID_HOME` | Yes | Android SDK path |
-| `JAVA_HOME` | Yes | JDK 17 path |
+| `ANDROID_HOME` | Yes* | Android SDK path (*local/Docker only) |
+| `JAVA_HOME` | Yes* | JDK 17 path (*local/Docker only) |
 | `APK_KEYSTORE_PATH` | No | Keystore file path (default: `./secrets/fabhub.keystore`) |
 | `APK_KEYSTORE_PASS` | Yes* | Keystore password (*required to create keystore) |
 | `APK_KEY_ALIAS` | No | Key alias (default: `fabhub`) |
@@ -88,6 +171,18 @@ All configuration comes from environment variables. Copy `.env.example` to `.env
 | `SAFE_BROWSING_KEY` | No | Google Safe Browsing API key (optional) |
 | `REPORT_URL` | No | Report endpoint URL (optional) |
 | `BLOCKLIST_URL` | No | Blocklist text file URL (optional) |
+
+**GitHub Actions adds:**
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `KEYSTORE_B64` | Yes | Base64-encoded keystore (`base64 -w0 file.jks`) |
+| `KEYSTORE_PASSWORD` | Yes | Keystore password |
+| `KEY_ALIAS` | Yes | Key alias |
+| `KEY_PASSWORD` | Yes | Key password |
+| `GITHUB_TOKEN` | Yes* | Fine-grained token with Actions:RW (*Vercel side) |
+| `GITHUB_REPO` | Yes* | `owner/repo` (*Vercel side) |
+
+---
 
 ## Docker
 
@@ -137,6 +232,8 @@ docker run --env-file worker/.env fabhub-apk-worker
 
 For production, use a secrets manager (Docker secrets, HashiCorp Vault, AWS Secrets Manager, etc.) instead of `--env-file`.
 
+---
+
 ## Supabase Storage Bucket Settings
 
 In Supabase Dashboard → Storage → `apk-builds` bucket → Settings:
@@ -147,9 +244,13 @@ In Supabase Dashboard → Storage → `apk-builds` bucket → Settings:
 
 The worker enforces stricter limits via `ZIP_MAX_FILES`, `ZIP_MAX_BYTES`, and `ZIP_ALLOWED_EXT`.
 
+---
+
 ## Database Schema
 
 Run `supabase/apk_builds.sql` in the Supabase SQL editor. The table uses RLS but the worker uses the service role key (bypasses RLS). The API always scopes queries by `user_id` (device UID).
+
+---
 
 ## API Endpoints (Consolidated)
 
@@ -161,10 +262,13 @@ All APK routes are under `/api/apk/` via a single catch-all function (`api/apk/[
 | POST | `/api/apk/upload` | Get signed upload URL for ZIP |
 | GET | `/api/apk/status?jobId=` | Build status/progress |
 | GET | `/api/apk/history` | List user's builds |
-| GET | `/api/apk/download?jobId=` | Signed APK download URL |
+| GET | `/api/apk/download?token=` | Signed APK download (no auth header needed) |
 | DELETE | `/api/apk/job?jobId=` | Delete build + artifacts |
+| GET | `/api/apk/health` | Boolean config check (no auth) |
 
 Total Vercel functions: **8** (well under Hobby's 12-function limit).
+
+---
 
 ## Rate Limits
 
@@ -174,12 +278,23 @@ Total Vercel functions: **8** (well under Hobby's 12-function limit).
 
 Ownership is enforced on all read/delete endpoints (`user_id === uid`). Non-owned jobs return 404.
 
+---
+
 ## Package ID Policy
 
 All package IDs must start with `app.fabhub.` (e.g., `app.fabhub.myapp`). Reserved prefixes (`com.google.`, `com.android.`, `android.`) are rejected. This ensures update compatibility under the single Fab Hub signing key.
 
+---
+
 ## Testing Checklist
 
+### GitHub Actions
+1. Push to GitHub, open **Actions** tab, run `build-apk` manually once. Fix any failure.
+2. `curl http://localhost:3000/api/apk/health` → check `githubConfigured: true`.
+3. Build a small site from the UI. In Actions tab, a run should start within 1 minute.
+4. Watch the job row in Supabase move to `completed`, then install the APK on a phone using your deployed URL.
+
+### Local
 1. Set Supabase env vars in `.env`
 2. Start worker locally: `cd worker && npm start`
 3. Deploy Vercel (or run `vercel dev`)
@@ -188,9 +303,19 @@ All package IDs must start with `app.fabhub.` (e.g., `app.fabhub.myapp`). Reserv
 6. Verify: first-run notice shows domain, About menu works, Report link works
 7. Expect Play Protect warning (unknown developer)
 
+---
+
 ## Troubleshooting
 
 - **Gradle fails**: Check `ANDROID_HOME`, `JAVA_HOME`, accepted licenses.
 - **Signing fails**: Verify keystore passwords, key alias.
 - **Upload fails**: Check Supabase bucket permissions, service role key.
 - **Worker doesn't claim jobs**: Verify `apk_builds` table has `queued` rows, check Supabase URL/key.
+- **GitHub Actions dispatch fails**: Check `GITHUB_TOKEN` has Actions:RW, `GITHUB_REPO` is `owner/repo`, workflow file exists at `.github/workflows/build-apk.yml`.
+- **Scheduled sweep not running**: Check repo has Actions enabled, workflow has `schedule` trigger.
+
+---
+
+## Log Hygiene (GitHub Actions)
+
+The workflow masks secrets with `::add-mask::`. Never print user URLs, app names, configs, tokens or keys. Log only job id and stage names. Upload the APK ONLY to Supabase Storage (no GitHub artifacts).

@@ -1838,6 +1838,7 @@ function pollApk(){
       apkProgress(d.progress||0,d.stage||d.status||'Building…');
       if(d.status==='completed'){clearInterval(apkPoll);apkDone(d.downloadUrl,d.downloadExpiresAt)}
       else if(d.status==='failed'){clearInterval(apkPoll);apkFail(d.error||'Build failed.')}
+      else if(tries===60){apkProgress(d.progress||0,'Waiting for a build runner… (usually 3–8 min)')}
       else if(tries>120){clearInterval(apkPoll);apkFail('Timed out waiting for the build.')}
     }catch(e){/* keep polling */}
   },3000);

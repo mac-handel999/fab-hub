@@ -2,6 +2,33 @@
 
 const { rest, validateConfig, send } = require('./_lib');
 
+async function dispatchWorkflow(jobId) {
+  const token = process.env.GITHUB_TOKEN;
+  const repo = process.env.GITHUB_REPO;
+  const workflow = process.env.GITHUB_WORKFLOW || 'build-apk.yml';
+  const ref = process.env.GITHUB_REF || 'main';
+  if (!token || !repo) return { ok: false, error: 'GitHub not configured' };
+  try {
+    const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${workflow}/dispatches`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json',
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+      body: JSON.stringify({ ref, inputs: { build_id: jobId } }),
+    });
+    if (!r.ok) {
+      const txt = await r.text().catch(() => '');
+      return { ok: false, error: `Dispatch failed: ${r.status} ${txt.slice(0, 200)}` };
+    }
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: String(e) };
+  }
+}
+
 module.exports = async (req, res, uid, c) => {
   if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
 
@@ -23,6 +50,7 @@ module.exports = async (req, res, uid, c) => {
     config: cfg,
     build_status: 'queued',
     build_progress: 0,
+    dispatched_at: new Date().toISOString(),
     expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
   };
 
@@ -41,5 +69,13 @@ module.exports = async (req, res, uid, c) => {
   if (!r.ok) return send(res, 502, { error: 'Could not queue the build.', detail: (await r.text()).slice(0, 300) });
   const rows = await r.json();
   const job = Array.isArray(rows) ? rows[0] : rows;
+
+  // Dispatch GitHub Actions workflow
+  const dispatch = await dispatchWorkflow(job.id);
+  if (!dispatch.ok) {
+    console.error('[build] GitHub dispatch failed:', dispatch.error);
+    // Don't fail the request; the scheduled sweep will pick it up
+  }
+
   return send(res, 202, { jobId: job.id, status: job.build_status });
 };
