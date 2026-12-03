@@ -54,11 +54,11 @@ module.exports = async (req, res) => {
   const id = uid(req);
   if (!id && !NO_UID_ROUTES.has(routeKey)) return send(res, 401, { error: 'Missing or invalid device id.' });
 
-  const ipHash = hashIp(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown');
-  if (!rateLimit('build:' + (id || 'anon'), 10, 60 * 60 * 1000)) return send(res, 429, { error: 'Too many builds from this device. Try again later.' });
-  if (!rateLimitIp('build:ip:' + ipHash, 20, 60 * 60 * 1000)) return send(res, 429, { error: 'Too many builds from this IP. Try again later.' });
-
+  // Rate limit only expensive operations (build/upload), not status polling
   if (['POST /build', 'POST /upload'].includes(routeKey)) {
+    const ipHash = hashIp(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown');
+    if (!rateLimit('build:' + (id || 'anon'), 10, 60 * 60 * 1000)) return send(res, 429, { error: 'Too many builds from this device. Try again later.' });
+    if (!rateLimitIp('build:ip:' + ipHash, 20, 60 * 60 * 1000)) return send(res, 429, { error: 'Too many builds from this IP. Try again later.' });
     const released = await globalConcurrency.acquire();
     if (!released) return send(res, 429, { error: 'Build queue full. Try again later.' });
     req._concurrencyRelease = released;
