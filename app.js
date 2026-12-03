@@ -1576,7 +1576,8 @@ function validateApkStep(n){
   if(n===2){
     if(!$('#apkName').value.trim())return {ok:false,msg:'Enter an app name.',focus:'#apkName'};
     const pkg=$('#apkPackage').value.trim();
-    if(!APK_PKG_RE.test(pkg))return {ok:false,msg:'Package ID must look like com.example.app.',el:'#apkPackageErr'};
+    if(!pkg.startsWith('app.fabhub.'))return {ok:false,msg:'Package ID must start with "app.fabhub.".',el:'#apkPackageErr'};
+    if(!APK_PKG_RE.test(pkg))return {ok:false,msg:'Package ID must look like app.fabhub.example (lowercase, dots).',el:'#apkPackageErr'};
     const vc=parseInt($('#apkVersionCode').value,10);
     if(!Number.isInteger(vc)||vc<1)return {ok:false,msg:'Version code must be a whole number ≥ 1.',focus:'#apkVersionCode'};
     if(!$('#apkVersionName').value.trim())return {ok:false,msg:'Enter a version name.',focus:'#apkVersionName'};
@@ -1820,8 +1821,9 @@ async function apkRefreshLink(){
   }catch{}
 }
 function apkFail(msg){
-  const n=$('#apkNote');n.textContent=msg;n.hidden=false;
-  const b=$('#apkGenerate');b.disabled=false;b.textContent='Generate APK';
+  const n=$('#apkNote');n.textContent=msg;n.classList.add('err');n.hidden=false;
+  const p=$('#apkProgress');if(p)p.hidden=true;
+  const b=$('#apkGenerate');b.disabled=false;b.textContent='Retry';
   toast(msg,'error');
 }
 function pollApk(){
@@ -1843,7 +1845,7 @@ function pollApk(){
 async function apkGenerate(){
   for(let n=1;n<=3;n++){const v=validateApkStep(n);if(!v.ok){goApkStep(n);apkShowErr(v);return}}
   const b=$('#apkGenerate');b.disabled=true;b.textContent='Starting…';
-  $('#apkNote').hidden=true;$('#apkDownload').hidden=true;$('#apkQr').hidden=true;
+  $('#apkNote').hidden=true;$('#apkNote').classList.remove('err');$('#apkDownload').hidden=true;$('#apkQr').hidden=true;$('#apkLinkMeta').hidden=true;
   try{
     const cfg=collectApkConfig();
     try{localStorage.setItem(APK_LS,JSON.stringify(cfg))}catch{}
@@ -1869,6 +1871,13 @@ $('#apkUrl').addEventListener('paste',()=>setTimeout(()=>fetchApkMeta($('#apkUrl
 $('#apkUrl').addEventListener('blur',()=>fetchApkMeta($('#apkUrl').value));
 $('#apkUrl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fetchApkMeta($('#apkUrl').value)}});
 $('#apkName').addEventListener('input',renderApkPreview);
+$('#apkPackage').addEventListener('input',()=>{
+  const v=$('#apkPackage').value.trim(),err=$('#apkPackageErr');
+  if(!v){err.hidden=true;return}
+  if(!v.startsWith('app.fabhub.')){err.textContent='Must start with "app.fabhub."';err.hidden=false;return}
+  if(!APK_PKG_RE.test(v)){err.textContent='Lowercase letters, digits, dots only';err.hidden=false;return}
+  err.hidden=true;
+});
 $('#apkSplash').onchange=()=>{$('#apkSplashWrap').hidden=!$('#apkSplash').checked};
 $('#apkOffline').onchange=()=>{$('#apkOfflineWrap').hidden=!$('#apkOffline').checked};
 $('#apkUploadIcon').onclick=()=>$('#apkIconFile').click();
