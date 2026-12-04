@@ -17,10 +17,10 @@ env:
   SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
   SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
   APK_BUCKET: ${{ secrets.APK_BUCKET }}
-  KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
-  KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-  KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-  KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+  APK_KEYSTORE_B64: ${{ secrets.APK_KEYSTORE_B64 }}
+  APK_KEYSTORE_PASS: ${{ secrets.APK_KEYSTORE_PASS }}
+  APK_KEY_ALIAS: ${{ secrets.APK_KEY_ALIAS }}
+  APK_KEY_PASS: ${{ secrets.APK_KEY_PASS }}
   SAFE_BROWSING_KEY: ${{ secrets.SAFE_BROWSING_KEY }}
   BLOCKLIST_URL: ${{ secrets.BLOCKLIST_URL }}
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -33,6 +33,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      - name: Check required build secrets
+        shell: bash
+        run: |
+          for name in SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY APK_KEYSTORE_B64 APK_KEYSTORE_PASS APK_KEY_ALIAS APK_KEY_PASS; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing required Actions secret: $name"
+              exit 1
+            fi
+          done
 
       - name: Setup Java 17 (Temurin) with Gradle cache
         uses: actions/setup-java@v6
@@ -51,22 +61,28 @@ jobs:
       - name: Install Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+          cmdline-tools-version: '14742923'
+          accept-android-sdk-licenses: false
+          packages: ''
+
+      - name: Accept Android SDK licenses and install packages
+        shell: bash
+        run: |
+          sdkmanager --licenses < <(yes)
+          sdkmanager --install 'platform-tools' 'platforms;android-34' 'build-tools;34.0.0'
 
       - name: Restore keystore from secret
         run: |
           mkdir -p "$RUNNER_TEMP/fabhub-secrets"
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/fabhub-secrets/fabhub-release.jks"
+          echo "$APK_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/fabhub-secrets/fabhub-release.jks"
           chmod 600 "$RUNNER_TEMP/fabhub-secrets/fabhub-release.jks"
           echo "APK_KEYSTORE_PATH=$RUNNER_TEMP/fabhub-secrets/fabhub-release.jks" >> $GITHUB_ENV
-          echo "APK_KEYSTORE_PASS=$KEYSTORE_PASSWORD" >> $GITHUB_ENV
-          echo "APK_KEY_ALIAS=$KEY_ALIAS" >> $GITHUB_ENV
-          echo "APK_KEY_PASS=$KEY_PASSWORD" >> $GITHUB_ENV
 
       - name: Mask secrets in logs
         run: |
-          echo "::add-mask::$KEYSTORE_PASSWORD"
-          echo "::add-mask::$KEY_PASSWORD"
+          echo "::add-mask::$APK_KEYSTORE_PASS"
+          echo "::add-mask::$APK_KEY_PASS"
+          echo "::add-mask::$APK_KEYSTORE_B64"
           echo "::add-mask::$SUPABASE_SERVICE_ROLE_KEY"
 
       - name: Install worker dependencies

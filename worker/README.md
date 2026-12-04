@@ -36,10 +36,10 @@ In your repo: **Settings → Secrets and variables → Actions → New repositor
 | `SUPABASE_URL` | `https://your-project.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | `your-service-role-key` |
 | `APK_BUCKET` | `apk-builds` |
-| `KEYSTORE_B64` | `base64 -w0 ~/secrets/fabhub-release.jks` (output of that command) |
-| `KEYSTORE_PASSWORD` | `your-keystore-password` |
-| `KEY_ALIAS` | `fabhub` |
-| `KEY_PASSWORD` | `your-key-password` |
+| `APK_KEYSTORE_B64` | Base64-encoded signing keystore |
+| `APK_KEYSTORE_PASS` | Keystore password |
+| `APK_KEY_ALIAS` | Key alias (for example, `fabhub`) |
+| `APK_KEY_PASS` | Key password |
 | `SAFE_BROWSING_KEY` | *(optional)* |
 | `BLOCKLIST_URL` | *(optional)* |
 
@@ -112,7 +112,7 @@ in the private `apk-builds` bucket at `<jobId>/app-release.apk`.
 it breaks update compatibility for already-installed apps. The signing SHA-256
 fingerprint is stored on the build row.
 
-For GitHub Actions, the keystore is decoded from `KEYSTORE_B64` at runtime.
+For GitHub Actions, the keystore is decoded from `APK_KEYSTORE_B64` at runtime.
 
 ---
 
@@ -175,10 +175,10 @@ The generated APK includes:
 **GitHub Actions adds:**
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `KEYSTORE_B64` | Yes | Base64-encoded keystore (`base64 -w0 file.jks`) |
-| `KEYSTORE_PASSWORD` | Yes | Keystore password |
-| `KEY_ALIAS` | Yes | Key alias |
-| `KEY_PASSWORD` | Yes | Key password |
+| `APK_KEYSTORE_B64` | Yes | Base64-encoded keystore |
+| `APK_KEYSTORE_PASS` | Yes | Keystore password |
+| `APK_KEY_ALIAS` | Yes | Key alias |
+| `APK_KEY_PASS` | Yes | Key password |
 | `GITHUB_TOKEN` | Yes* | Fine-grained token with Actions:RW (*Vercel side) |
 | `GITHUB_REPO` | Yes* | `owner/repo` (*Vercel side) |
 

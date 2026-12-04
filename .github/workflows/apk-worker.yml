@@ -26,6 +26,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Check required build secrets
+        shell: bash
+        run: |
+          for name in SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY APK_KEYSTORE_B64 APK_KEYSTORE_PASS APK_KEY_ALIAS APK_KEY_PASS; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing required Actions secret: $name"
+              exit 1
+            fi
+          done
+
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
@@ -40,7 +50,15 @@ jobs:
       - name: Install Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+          cmdline-tools-version: '14742923'
+          accept-android-sdk-licenses: false
+          packages: ''
+
+      - name: Accept Android SDK licenses and install packages
+        shell: bash
+        run: |
+          sdkmanager --licenses < <(yes)
+          sdkmanager --install 'platform-tools' 'platforms;android-34' 'build-tools;34.0.0'
 
       - name: Restore keystore
         run: |
