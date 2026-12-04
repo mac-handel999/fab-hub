@@ -69,6 +69,7 @@ async function build(job) {
     const msg = String((e && e.message) || e);
     console.error('[' + id + '] FAILED: ' + msg);
     await queue.fail(id, msg).catch(() => {});
+    throw e;
   } finally {
     fs.rmSync(path.join(workDir, id), { recursive: true, force: true });
     fs.rmSync(path.join(workDir, id + '.zip'), { force: true });

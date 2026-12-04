@@ -13,7 +13,7 @@ create table if not exists public.apk_builds (
   source_filename   text,
   app_icon_url      text,
   version_name      text not null default '1.0.0',
-  version_code      integer not null default 1,
+  version_code      integer not null default 1 check (version_code > 0),
   config            jsonb not null default '{}'::jsonb,
   build_status      text not null default 'queued'
                     check (build_status in ('queued','building','completed','failed')),
@@ -25,9 +25,17 @@ create table if not exists public.apk_builds (
   signing_fingerprint text,
   created_at        timestamptz not null default now(),
   updated_at        timestamptz not null default now(),
+  dispatched_at     timestamptz,
   completed_at      timestamptz,
   expires_at        timestamptz
 );
+
+-- Keep existing installations compatible with the API's build insert payload.
+alter table public.apk_builds
+  add column if not exists app_icon_url text,
+  add column if not exists version_name text not null default '1.0.0',
+  add column if not exists version_code integer not null default 1,
+  add column if not exists dispatched_at timestamptz;
 
 create index if not exists apk_builds_queue_idx on public.apk_builds (build_status, created_at);
 create index if not exists apk_builds_user_idx on public.apk_builds (user_id, created_at desc);
@@ -49,10 +57,13 @@ for each row execute function public.apk_builds_append_log();
 
 alter table public.apk_builds enable row level security;
 
+drop policy if exists "own rows select" on public.apk_builds;
 create policy "own rows select" on public.apk_builds
   for select using (auth.uid() = user_id);
+drop policy if exists "own rows insert" on public.apk_builds;
 create policy "own rows insert" on public.apk_builds
   for insert with check (auth.uid() = user_id);
+drop policy if exists "own rows delete" on public.apk_builds;
 create policy "own rows delete" on public.apk_builds
   for delete using (auth.uid() = user_id);
 -- No update policy: status/progress are written by the worker (service role).
@@ -62,6 +73,7 @@ insert into storage.buckets (id, name, public)
 values ('apk-builds', 'apk-builds', false)
 on conflict (id) do nothing;
 
+drop policy if exists "own apk objects" on storage.objects;
 create policy "own apk objects" on storage.objects
   for all using (bucket_id = 'apk-builds' and (storage.foldername(name))[1] = auth.uid()::text)
   with check (bucket_id = 'apk-builds' and (storage.foldername(name))[1] = auth.uid()::text);

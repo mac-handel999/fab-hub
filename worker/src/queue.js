@@ -15,31 +15,31 @@ function headers() {
 async function claim() {
   cfg.requireSecrets();
   const base = cfg.supabaseUrl.replace(/\/$/, '') + '/rest/v1/apk_builds';
-  const q = base + '?select=*&status=eq.queued&order=created_at.asc&limit=1';
+  const q = base + '?select=*&build_status=eq.queued&order=created_at.asc&limit=1';
   const r = await fetch(q, { headers: headers() });
   if (!r.ok) throw new Error('claim select failed: ' + r.status);
   const rows = await r.json();
   if (!rows || !rows.length) return null;
   const job = rows[0];
   // Atomic-ish claim: only move queued -> building.
-  const up = await fetch(base + '?id=eq.' + encodeURIComponent(job.id) + '&status=eq.queued', {
+  const up = await fetch(base + '?id=eq.' + encodeURIComponent(job.id) + '&build_status=eq.queued', {
     method: 'PATCH',
     headers: { ...headers(), Prefer: 'return=representation' },
-    body: JSON.stringify({ status: 'building', build_progress: 5, build_stage: 'Preparing Android project', updated_at: new Date().toISOString() }),
+    body: JSON.stringify({ build_status: 'building', build_progress: 5, build_stage: 'Preparing Android project', updated_at: new Date().toISOString() }),
   });
   if (!up.ok) return null; // someone else claimed it
   const claimed = await up.json();
-  return Array.isArray(claimed) && claimed.length ? claimed[0] : { ...job, status: 'building' };
+  return Array.isArray(claimed) && claimed.length ? claimed[0] : { ...job, build_status: 'building' };
 }
 
 async function claimSpecific(id) {
   cfg.requireSecrets();
   const base = cfg.supabaseUrl.replace(/\/$/, '') + '/rest/v1/apk_builds';
   // Atomic claim: only move queued -> building for this specific ID.
-  const up = await fetch(base + '?id=eq.' + encodeURIComponent(id) + '&status=eq.queued', {
+  const up = await fetch(base + '?id=eq.' + encodeURIComponent(id) + '&build_status=eq.queued', {
     method: 'PATCH',
     headers: { ...headers(), Prefer: 'return=representation' },
-    body: JSON.stringify({ status: 'building', build_progress: 5, build_stage: 'Preparing Android project', updated_at: new Date().toISOString() }),
+    body: JSON.stringify({ build_status: 'building', build_progress: 5, build_stage: 'Preparing Android project', updated_at: new Date().toISOString() }),
   });
   if (!up.ok) return null; // not found or not claimable
   const claimed = await up.json();
@@ -71,7 +71,7 @@ async function complete(id, fields) {
     method: 'PATCH',
     headers: headers(),
     body: JSON.stringify({
-      status: 'completed',
+      build_status: 'completed',
       build_progress: 100,
       build_stage: 'Completed',
       completed_at: new Date().toISOString(),
@@ -86,7 +86,7 @@ async function fail(id, message) {
     method: 'PATCH',
     headers: headers(),
     body: JSON.stringify({
-      status: 'failed',
+      build_status: 'failed',
       build_stage: 'Failed',
       build_log: String(message).slice(0, 8000),
       completed_at: new Date().toISOString(),
