@@ -47,6 +47,11 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
       - name: Install Android SDK
         uses: android-actions/setup-android@v4
         with:
@@ -60,10 +65,22 @@ jobs:
           sdkmanager --licenses < <(yes)
           sdkmanager --install 'platform-tools' 'platforms;android-34' 'build-tools;34.0.0'
 
-      - name: Restore keystore
+      - name: Restore keystore from secret
+        shell: bash
         run: |
-          echo "$APK_KEYSTORE_B64" | base64 -d > fabhub-release.jks
-          echo "APK_KEYSTORE_PATH=$(pwd)/fabhub-release.jks" >> $GITHUB_ENV
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/fabhub-secrets"
+          keystore="$RUNNER_TEMP/fabhub-secrets/fabhub-release.jks"
+          if ! printf '%s' "$APK_KEYSTORE_B64" | base64 --decode > "$keystore"; then
+            echo "::error::APK_KEYSTORE_B64 must contain the base64-encoded keystore file."
+            exit 1
+          fi
+          chmod 600 "$keystore"
+          if ! keytool -list -keystore "$keystore" -storepass "$APK_KEYSTORE_PASS" -alias "$APK_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::The keystore, APK_KEYSTORE_PASS, or APK_KEY_ALIAS is invalid."
+            exit 1
+          fi
+          echo "APK_KEYSTORE_PATH=$keystore" >> "$GITHUB_ENV"
 
       - name: Install worker deps
         working-directory: worker
@@ -87,3 +104,7 @@ jobs:
               }
             })().catch(e => { console.error(e); process.exit(1); });
           "
+
+      - name: Cleanup keystore
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/fabhub-secrets"

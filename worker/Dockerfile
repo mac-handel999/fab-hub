@@ -20,9 +20,9 @@ RUN yes | sdkmanager --licenses && \
     sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
 # Install Gradle
-RUN wget -q https://services.gradle.org/distributions/gradle-8.5-bin.zip -O /tmp/gradle.zip && \
+RUN wget -q https://services.gradle.org/distributions/gradle-8.7-bin.zip -O /tmp/gradle.zip && \
     unzip -q /tmp/gradle.zip -d /opt && \
-    mv /opt/gradle-8.5 /opt/gradle && \
+    mv /opt/gradle-8.7 /opt/gradle && \
     rm /tmp/gradle.zip
 ENV GRADLE_BIN=/opt/gradle/bin/gradle
 

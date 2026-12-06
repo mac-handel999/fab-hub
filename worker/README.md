@@ -43,6 +43,9 @@ In your repo: **Settings → Secrets and variables → Actions → New repositor
 | `SAFE_BROWSING_KEY` | *(optional)* |
 | `BLOCKLIST_URL` | *(optional)* |
 
+Generate the value for `APK_KEYSTORE_B64` with `base64 < fabhub-release.jks | tr -d '\n'`.
+The workflow validates the encoded file, store password, and key alias before building.
+
 ### 3. Add to Vercel (API)
 In **Vercel Dashboard → Settings → Environment Variables** (or `.env.local`):
 
@@ -75,7 +78,7 @@ Use this for testing changes to the worker/template.
 - Node.js ≥ 18
 - Java JDK 17
 - Android SDK (platform 34 + build-tools) with `ANDROID_HOME` set
-- Gradle 8.x on `PATH` (or set `GRADLE_BIN`)
+- Gradle 8.7 on `PATH` (or set `GRADLE_BIN`)
 - Accepted Android SDK licenses (`sdkmanager --licenses`)
 
 ### Quick Start
